@@ -4,8 +4,6 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import UniComponents from '@uni-helper/vite-plugin-uni-components'
 import UniManifest from '@uni-helper/vite-plugin-uni-manifest'
-import UniMiddleware from '@uni-helper/vite-plugin-uni-middleware'
-import UniPlatformModifier from '@uni-helper/vite-plugin-uni-platform-modifier'
 import optimizer from '@uni-ku/bundle-optimizer'
 import UniKuRoot from '@uni-ku/root'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -13,7 +11,6 @@ import TransformPages from 'uni-read-pages-vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, loadEnv } from 'vite'
 import ViteRestart from 'vite-plugin-restart'
-// import vitePluginDirectives from './vite-plugin/vite-plugin-directives'
 
 const require = createRequire(import.meta.url)
 const uni = require('@dcloudio/vite-plugin-uni').default
@@ -41,9 +38,6 @@ export default async ({ command, mode }: ConfigEnv) => {
 
   return defineConfig({
     plugins: [
-      // vitePluginDirectives({
-      //   directives: 'v-perms', // 自定义指令名称（默认：v-perms）
-      // }),
       // https://github.com/uni-helper/vite-plugin-uni-pages
       UniPages({
         exclude: ['**/components/**/**.*', '**/C/**.*'],
@@ -67,10 +61,6 @@ export default async ({ command, mode }: ConfigEnv) => {
       UniManifest(),
       // https://github.com/uni-helper/vite-plugin-uni-platform
       UniPlatform(),
-      // https://github.com/uni-helper/vite-plugin-uni-platform-modifier
-      UniPlatformModifier(),
-      // https://github.com/uni-helper/vite-plugin-uni-middleware
-      UniMiddleware(),
       // https://github.com/uni-helper/vite-plugin-uni-components
       UniComponents({
         dts: 'src/types/components.d.ts',
@@ -116,8 +106,8 @@ export default async ({ command, mode }: ConfigEnv) => {
       }),
 
       ViteRestart({
-        // 监听vite.config.ts文件修改,无需重启
-        restart: ['vite.config.js'],
+        // 监听 vite.config.ts 修改，自动重启开发服务
+        restart: ['vite.config.ts'],
       }),
     ],
     css: {

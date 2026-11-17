@@ -33,7 +33,6 @@
 | `Navbar` | Wot UI 导航栏封装 | `title`、`leftArrow` |
 | `OptionPicker` | 单列选项选择器 | `v-model`、`v-model:visible`、`options` |
 | `PrivacyPopup` | 微信隐私协议授权弹窗（全局挂载） | 无需传参，由 `usePrivacy` 驱动 |
-| `TouchDialog` | 可拖拽底部弹窗 | `visible`、`title`、`close` |
 
 ## ActionSheet
 
@@ -248,39 +247,6 @@ async function submitOrder() {
 - 非微信端不参与授权流程，可用 `showDialog()` 预览 UI
 
 示例页：`src/pages/business/example/privacy/index.vue`
-
-## TouchDialog
-
-可拖拽的底部弹窗：手指向下拖动可关闭；向上拖过阈值后展开为近全屏并支持内容滚动。
-
-```vue
-<TouchDialog :visible="visible" title="标题" @close="visible = false">
-  <template #subtitle>副标题</template>
-  <template #content>内容</template>
-</TouchDialog>
-```
-
-常用参数：
-
-| 参数 | 说明 | 默认值 |
-| --- | --- | --- |
-| `visible` | 是否显示 | `false` |
-| `title` | 标题 | `''` |
-| `expandThreshold` | 展开阈值（相对窗口高度的比例），拖过该值展开为全屏 | `0.35` |
-| `initialRatio` | 展开后弹窗初始高度占窗口的比例 | `0.68` |
-
-插槽：
-
-| 插槽 | 说明 |
-| --- | --- |
-| `subtitle` | 标题下方的副标题区域 |
-| `content` | 主体内容，展开后支持滚动 |
-
-事件：
-
-| 事件 | 说明 |
-| --- | --- |
-| `close` | 弹窗关闭后触发 |
 
 ## 展示组件
 
