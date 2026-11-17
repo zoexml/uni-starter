@@ -14,6 +14,8 @@ declare global {
 
 interface ImportMetaEnv {
   readonly VITE_APP_ENV?: string
+  /** 是否把示例中心（src/pages/example）打进产物，'false' 表示排除 */
+  readonly VITE_ENABLE_EXAMPLE?: string
   readonly VITE_ENABLE_ERROR_REPORT?: string
   readonly VITE_ERROR_REPORT_URL?: string
   readonly VITE_SENTRY_DSN?: string

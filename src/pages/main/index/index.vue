@@ -25,6 +25,9 @@ const greetingText = computed(() => userStore.isLogin
 
 const loginEntryText = computed(() => userStore.isLogin ? '进入用户中心' : '登录 / 注册')
 
+/** 示例中心在生产构建里会被 VITE_ENABLE_EXAMPLE 排除，入口同步隐藏 */
+const ENABLE_EXAMPLE = import.meta.env.VITE_ENABLE_EXAMPLE !== 'false'
+
 /**
  * 能力直达：每条对应一个真实示例页，点了就走，不做纯说明性罗列。
  * 首页不再另设「快捷入口」四格 —— 那块内容与 hero 的 CTA、「示例中心」入口重复。
@@ -39,11 +42,13 @@ const capabilities = [
 ] as const
 
 function goCapability(routeName: typeof capabilities[number]['routeName']) {
+  if (!ENABLE_EXAMPLE) return
   router.push({ name: routeName })
 }
 
 /** 完整示例清单在示例中心，首页只保留这一个汇总入口 */
 function goExampleCenter() {
+  if (!ENABLE_EXAMPLE) return
   router.push({ name: 'example' })
 }
 
@@ -79,8 +84,8 @@ function goLoginEntry() {
         <view class="hero-decoration hero-decoration--b" />
       </view>
 
-      <!-- 能力直达：每条都能点，直接进对应示例页 -->
-      <view class="section-card">
+      <!-- 能力直达：每条都能点，直接进对应示例页；生产构建关闭示例中心时整块隐藏 -->
+      <view v-if="ENABLE_EXAMPLE" class="section-card">
         <view class="section-head">
           <view class="section-title">
             内置能力

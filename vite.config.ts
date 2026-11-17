@@ -36,6 +36,9 @@ export default async ({ command, mode }: ConfigEnv) => {
   } = env
   console.log('环境变量 env -> ', env)
 
+  /** 示例中心默认参与构建；生产环境由 .env.production 关闭（VITE_ENABLE_EXAMPLE=false） */
+  const exampleEnabled = env.VITE_ENABLE_EXAMPLE !== 'false'
+
   return defineConfig({
     plugins: [
       // https://github.com/uni-helper/vite-plugin-uni-pages
@@ -47,12 +50,15 @@ export default async ({ command, mode }: ConfigEnv) => {
         /**
          * 所有页面统一收敛在 src/pages/ 下：
          * - 主包：src/pages/main
-         * - 分包：src/pages/business，业务二级页面（about、agreement、favorites、search、settings、webview、example）都在这一个分包里
-         * 新增业务页面直接放进 src/pages/business/ 即可；确实需要独立分包时（体积大、发布前会整体删除等），再往 subPackages 里加一项
+         * - 分包：src/pages/business，业务二级页面（about、agreement、favorites、search、service、settings、webview）
+         * - 独立分包：src/pages/example，示例中心，体积大且发布前可整体去掉，由 VITE_ENABLE_EXAMPLE 控制
          * 注意 `dir` 与 `subPackages` 不能互相包含（uni-pages 扫描时共用同一份 exclude）
          */
         dir: 'src/pages/main',
-        subPackages: ['src/pages/business'],
+        subPackages: [
+          'src/pages/business',
+          ...(exampleEnabled ? ['src/pages/example'] : []),
+        ],
         dts: 'src/types/uni-pages.d.ts',
       }),
       // https://github.com/uni-helper/vite-plugin-uni-layouts

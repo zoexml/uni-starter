@@ -246,7 +246,7 @@ async function submitOrder() {
 - 触发来源会自动映射文案（`getPhoneNumber` / `chooseImage` / `getLocation`），其余场景用 `desc`
 - 非微信端不参与授权流程，可用 `showDialog()` 预览 UI
 
-示例页：`src/pages/business/example/privacy/index.vue`
+示例页：`src/pages/example/privacy/index.vue`
 
 ## 展示组件
 
