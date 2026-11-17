@@ -13,6 +13,12 @@ export interface ThemeColorOption {
   soft: string
 }
 
+/**
+ * 默认主色分布在三处，改主色时需同步：
+ * 1. 这里（运行时切换与默认值）
+ * 2. `src/styles/base.scss` 的 `--wot-primary-*` / `--app-primary-soft`（首屏渲染前的 CSS 默认值）
+ * 3. `src/theme.json` 的 `navBgColor` / `tabSelectedColor`（App 端原生导航栏与标签栏）
+ */
 export const themeColorOptions: ThemeColorOption[] = [
   {
     value: '#0055FE',

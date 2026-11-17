@@ -3,11 +3,6 @@ import { tabBar } from './src/tabbar/config'
 
 export default defineUniPages({
   globalStyle: {
-    // backgroundColor: '@bgColor',
-    // backgroundColorBottom: '@bgColorBottom',
-    // backgroundColorTop: '@bgColorTop',
-    // backgroundTextStyle: '@bgTxtStyle',
-    // navigationBarBackgroundColor: '#000000', // 导航栏背景颜色（同状态栏背景色）
     navigationBarTextStyle: '@navTxtStyle',
     navigationBarTitleText: 'uni-starter',
     navigationStyle: 'custom',
