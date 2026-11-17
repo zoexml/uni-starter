@@ -14,24 +14,22 @@
 
 <script lang="ts" setup>
 import type { InformationCardItem } from '@/components/InformationCard/index.vue'
-import type { ArticleItem, PageResult } from '@/mocks/content'
+import type { ArticleItem } from '@/types/content'
 import { usePagination } from 'alova/client'
+import { fetchArticlePageApi } from '@/apis/content'
 import { useTrackPageView } from '@/composables/useTracker'
-import { http } from '@/utils/http'
 
 useShare({ title: '我的收藏' })
 useTrackPageView()
 
 /**
  * 列表分页走 alova 的 usePagination：
- * 请求经 `@/utils/http` 发出，未配置后端时由 `@/mocks/adapter` 返回 mock 数据，
- * 接后端后只需去掉 mock，页面代码不用改。
+ * 请求经 `@/apis/content` → `@/utils/http` 发出，未配置后端时由 `@/mocks/adapter`
+ * 返回 mock 数据，接后端后页面代码不用改。
  */
 const { data, loading, page, pageCount, isLastPage, send, reload } = usePagination(
   (currentPage, currentPageSize) =>
-    http.Get<PageResult<ArticleItem>>('/article/page', {
-      params: { page: currentPage, pageSize: currentPageSize },
-    }),
+    fetchArticlePageApi({ page: currentPage, pageSize: currentPageSize }),
   {
     initialPage: 1,
     initialPageSize: 5,

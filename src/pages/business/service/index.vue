@@ -12,9 +12,9 @@
 </route>
 
 <script lang="ts" setup>
-import type { ChatMessage, ChatSession } from '@/mocks/service'
+import type { ChatMessage, ChatSession } from '@/types/service'
 import type { UploadResult } from '@/types/upload'
-import { CHAT_SESSIONS, CHAT_WELCOME, mockSendMessage } from '@/mocks/service'
+import { fetchChatSessionsApi, fetchChatWelcomeApi, sendChatMessageApi } from '@/apis/service'
 import { useTrackPageView } from '@/composables/useTracker'
 import { getErrorMessage } from '@/utils'
 import { useUpload } from '@/composables/useUpload'
@@ -24,9 +24,12 @@ useTrackPageView()
 
 const router = useRouter()
 
-const sessions = ref<ChatSession[]>(CHAT_SESSIONS)
+const sessions = ref<ChatSession[]>([])
 const activeSession = shallowRef<ChatSession | null>(null)
-const messages = ref<ChatMessage[]>([...CHAT_WELCOME])
+const messages = ref<ChatMessage[]>([])
+/** 欢迎语条数，用于判断用户是否已开始发送消息 */
+const welcomeCount = shallowRef(0)
+const loading = shallowRef(true)
 const draft = shallowRef('')
 const sending = shallowRef(false)
 
@@ -60,7 +63,24 @@ const handleOpenService = () => {
 }
 
 /** 会话列表为空时直接展示欢迎语 */
-const showWelcome = computed(() => !activeSession.value && messages.value.length === CHAT_WELCOME.length)
+const showWelcome = computed(() => !activeSession.value && messages.value.length === welcomeCount.value)
+
+/** 会话与欢迎语都走接口；未配置后端时由 mock adapter 返回模板数据 */
+onLoad(async () => {
+  try {
+    const [sessionList, welcome] = await Promise.all([
+      fetchChatSessionsApi(),
+      fetchChatWelcomeApi(),
+    ])
+    sessions.value = sessionList
+    messages.value = [...welcome]
+    welcomeCount.value = welcome.length
+  } catch {
+    // 错误提示由请求层统一处理
+  } finally {
+    loading.value = false
+  }
+})
 
 const { uploadFile, uploading: imageUploading } = useUpload({
   onSuccess: (result: UploadResult) => {
@@ -89,7 +109,7 @@ const handleSend = async () => {
   pushMessage('user', content, 'sending')
 
   try {
-    const reply = await mockSendMessage(content)
+    const reply = await sendChatMessageApi(content)
     messages.value = messages.value.map(item =>
       item.role === 'user' && item.status === 'sending' ? { ...item, status: 'sent' } : item,
     )
@@ -132,43 +152,49 @@ const handleQuickReply = (text: string) => {
     <view class="service-body">
       <!-- 会话列表 -->
       <view v-if="!activeSession" class="session-list">
-        <view class="session-list__header">
-          <text class="session-list__title">
-            我的会话
-          </text>
-          <text class="session-list__count">
-            {{ sessions.length }} 个会话
-          </text>
+        <view v-if="loading" class="session-list__loading">
+          <Loading />
         </view>
 
-        <view
-          v-for="session in sessions"
-          :key="session.id"
-          class="session-item"
-          hover-class="session-item--hover"
-          @click="handleSelectSession(session)"
-        >
-          <view class="session-item__main">
-            <text class="session-item__title">
-              {{ session.title }}
+        <template v-else>
+          <view class="session-list__header">
+            <text class="session-list__title">
+              我的会话
             </text>
-            <text class="session-item__desc">
-              {{ session.lastMessage }}
+            <text class="session-list__count">
+              {{ sessions.length }} 个会话
             </text>
           </view>
-          <view class="session-item__extra">
-            <text class="session-item__time">
-              {{ session.time }}
-            </text>
-            <wd-badge v-if="session.unread" :value="session.unread" />
-          </view>
-        </view>
 
-        <view class="session-list__footer">
-          <wd-button type="primary" block @click="handleSelectSession(sessions[0]!)">
-            进入第一个会话
-          </wd-button>
-        </view>
+          <view
+            v-for="session in sessions"
+            :key="session.id"
+            class="session-item"
+            hover-class="session-item--hover"
+            @click="handleSelectSession(session)"
+          >
+            <view class="session-item__main">
+              <text class="session-item__title">
+                {{ session.title }}
+              </text>
+              <text class="session-item__desc">
+                {{ session.lastMessage }}
+              </text>
+            </view>
+            <view class="session-item__extra">
+              <text class="session-item__time">
+                {{ session.time }}
+              </text>
+              <wd-badge v-if="session.unread" :value="session.unread" />
+            </view>
+          </view>
+
+          <view v-if="sessions.length" class="session-list__footer">
+            <wd-button type="primary" block @click="handleSelectSession(sessions[0]!)">
+              进入第一个会话
+            </wd-button>
+          </view>
+        </template>
       </view>
 
       <!-- 消息流 -->
@@ -280,6 +306,13 @@ const handleQuickReply = (text: string) => {
     font-size: 24rpx;
     line-height: 1.4;
     color: var(--app-color-text-tertiary);
+  }
+
+  &__loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 120rpx 0;
   }
 
   &__footer {

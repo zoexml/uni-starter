@@ -12,17 +12,18 @@
 </route>
 
 <script lang="ts" setup>
-import type { ArticleItem, PageResult } from '@/mocks/content'
+import type { ArticleItem } from '@/types/content'
 import { usePagination } from 'alova/client'
-import { HOT_KEYWORDS } from '@/mocks/content'
+import { fetchArticlePageApi } from '@/apis/content'
 import { useTrackPageView } from '@/composables/useTracker'
-import { http } from '@/utils/http'
 
 useShare({ title: '搜索' })
 useTrackPageView()
 
 const HISTORY_KEY = 'search-history'
 const HISTORY_MAX = 10
+/** 热门搜索词，实际项目可改为接口下发 */
+const HOT_KEYWORDS = ['材料准备', '常见问题', '新手指南', '费用说明']
 
 const keyword = shallowRef('')
 const searched = shallowRef(false)
@@ -34,9 +35,7 @@ const history = shallowRef<string[]>([])
  */
 const { data, loading, page, isLastPage, send, reload } = usePagination(
   (currentPage, currentPageSize) =>
-    http.Get<PageResult<ArticleItem>>('/article/page', {
-      params: { page: currentPage, pageSize: currentPageSize, keyword: keyword.value },
-    }),
+    fetchArticlePageApi({ page: currentPage, pageSize: currentPageSize, keyword: keyword.value }),
   {
     initialPage: 1,
     initialPageSize: 5,

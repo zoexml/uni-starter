@@ -12,8 +12,8 @@
 </route>
 
 <script lang="ts" setup>
+import { logoutApi } from '@/apis/auth'
 import { useTracker, useTrackPageView } from '@/composables/useTracker'
-import { mockLogout } from '@/mocks/auth'
 import { useUserStore } from '@/stores'
 
 const { track } = useTracker()
@@ -119,7 +119,7 @@ async function handleLogout() {
 
       try {
         logoutLoading.value = true
-        await mockLogout()
+        await logoutApi()
         userStore.logout()
         track('user_logout')
         uni.showToast({ title: '已退出登录', icon: 'success' })

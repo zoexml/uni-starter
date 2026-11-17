@@ -2,27 +2,9 @@
  * 客服会话 mock 数据。
  *
  * 会话列表与消息体都为模板占位，实际项目替换为客服系统接口；
- * 消息发送走 mockSendMessage，模拟一条延迟的自动回复。
+ * 页面通过 `@/apis/service` + mock adapter 消费，消息发送走 mockSendMessage。
  */
-
-export type ChatMessageRole = 'user' | 'service'
-
-export interface ChatMessage {
-  id: string
-  role: ChatMessageRole
-  content: string
-  time: string
-  /** 发送中 / 已发送 / 失败，失败时消息旁可展示重试 */
-  status?: 'sending' | 'sent' | 'failed'
-}
-
-export interface ChatSession {
-  id: string
-  title: string
-  lastMessage: string
-  time: string
-  unread: number
-}
+import type { ChatMessage, ChatSession } from '@/types/service'
 
 export const CHAT_SESSIONS: ChatSession[] = [
   {

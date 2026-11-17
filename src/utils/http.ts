@@ -195,14 +195,20 @@ const handleBusinessError = (method: Method, code: number, message: string) => {
     showRequestToast(message)
   }
 
-  return Promise.reject(new Error(`请求错误[${code}]：${message}`))
+  // message 是业务给用户看的文案，直接作为 Error.message 抛给调用方；
+  // 业务码挂在 error 上，需要排查时仍可取到
+  const error = new Error(message) as Error & { code?: number }
+  error.code = code
+
+  return Promise.reject(error)
 }
 
 const alovaInstance = createAlova({
   baseURL: import.meta.env.VITE_SERVER_BASEURL,
   shareRequest: true,
   timeout: REQUEST_TIMEOUT,
-  ...AdapterUniapp(),
+  // 未配置后端地址时由 mock 适配器接管，页面照常写真实请求代码
+  ...(isMockMode() ? { requestAdapter: createMockAdapter() } : AdapterUniapp()),
   statesHook: VueHook,
 
   beforeRequest: onAuthRequired((method) => {

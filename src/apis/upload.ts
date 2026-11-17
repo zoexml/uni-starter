@@ -9,6 +9,7 @@ import { http } from '@/utils/http'
  */
 export function fetchUploadSignatureApi(params: UploadSignatureParams) {
   return http.Post<UploadSignature>('/upload/signature', params, {
-    meta: { authRole: 'login' },
+    // useUpload 已在 onError 里统一提示，避免请求层再弹一次
+    meta: { authRole: 'login', toast: false },
   })
 }

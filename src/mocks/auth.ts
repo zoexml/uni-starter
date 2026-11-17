@@ -1,7 +1,5 @@
 import type { MockAuthSession, MockVerifyCodeResult, PhoneAuthPayload } from '@/types/user'
 
-export type { MockAuthSession, MockUserInfo, MockVerifyCodeResult } from '@/types/user'
-
 const MOCK_VERIFY_CODE = '123456'
 const MOCK_DELAY = 400
 

@@ -6,14 +6,12 @@
  * 2. 凭证获取与上传解耦，凭证接口可替换；
  * 3. 统一处理进度、失败原因与结果结构，页面层只需关心 url。
  *
- * 默认使用模板 mock（`@/mocks/upload`）。对接真实后端时注入 apis/upload 的签名接口：
- * `useUpload({ getSignature: fetchUploadSignatureApi })`
- *
+ * 默认走 `@/apis/upload` 的签名接口：未配置后端时由 mock adapter 接管；
  * mock 签名返回的 uploadUrl 为空字符串，此时走本地模拟上传（按步进推进度），
  * 方便没有对象存储时也能完整演示流程。
  */
 import type { UploadResult, UploadSignature, UploadSignatureParams, UploadTask } from '@/types/upload'
-import { mockFetchUploadSignature } from '@/mocks/upload'
+import { fetchUploadSignatureApi } from '@/apis/upload'
 import { getRuntimePlatform } from '@/utils/tracker'
 
 export interface UseUploadOptions {
@@ -129,7 +127,7 @@ function realUpload(
 
 export const useUpload = (options: UseUploadOptions = {}) => {
   const {
-    getSignature = mockFetchUploadSignature,
+    getSignature = fetchUploadSignatureApi,
     maxSize = 5 * 1024 * 1024,
     onProgress,
     onSuccess,

@@ -3,7 +3,7 @@
 
 ## 🛠️ 技术栈
 
-- ⚡️ [vite6](https://vitejs.dev/) - 构建工具
+- ⚡️ [vite5](https://vitejs.dev/) - 构建工具
 - 🖖 [vue3](https://vuejs.org/) - 渐进式框架
 - 🎨 [unocss](https://unocss.dev/) - 原子化 CSS 引擎
 - 🚦 [uni-mini-router](https://github.com/uni-helper/uni-mini-router) - 小程序路由管理器
@@ -12,7 +12,7 @@
 - 📜 [z-paging](https://z-paging.zxlee.cn/) - 上拉加载下拉刷新组件
 - 📦 [pinia](https://pinia.vuejs.org/) - 状态管理
 - 🔷 [typescript](https://www.typescriptlang.org/) - JavaScript 超集
-- 🔧 [antfu eslint config](https://github.com/antfu/eslint-config) - 代码规范
+- 🔧 [@uni-helper/eslint-config](https://github.com/uni-helper/eslint-config) - 代码规范
 
 ## 已接入的优化方案
 
@@ -83,8 +83,9 @@ pnpm build
 
 ### 📦 分包优化
 
-- 所有页面统一收敛在 `src/pages/` 下：主包为 `src/pages/main/`（首页、发现、消息、我的、登录），业务二级页面统一放在 `src/pages/business/` 这一个分包里（`about`、`agreement`、`example`、`favorites`、`search`、`settings`、`webview`）。
-- `vite.config.ts` 通过 `UniPages({ dir: 'src/pages/main', subPackages: ['src/pages/business'] })` 注册主包与分包目录；新增业务页面直接放进 `src/pages/business/` 即可，需要独立分包时再往 `subPackages` 数组里加一项。
+- 所有页面统一收敛在 `src/pages/` 下：主包为 `src/pages/main/`（首页、发现、消息、我的、登录），业务二级页面统一放在 `src/pages/business/`（`about`、`agreement`、`favorites`、`search`、`service`、`settings`、`webview`），示例中心单独放在 `src/pages/example/`。
+- `vite.config.ts` 通过 `UniPages({ dir: 'src/pages/main', subPackages: ['src/pages/business', 'src/pages/example'] })` 注册主包与分包目录；示例中心由 `VITE_ENABLE_EXAMPLE` 控制，`.env.production` 默认关闭，生产包不包含示例页。
+- 新增业务页面直接放进 `src/pages/business/` 即可，需要独立分包时再往 `subPackages` 数组里加一项。
 - 注意 `dir` 与 `subPackages` 不能互相包含（uni-pages 扫描主包与分包时共用同一份 `exclude`），所以主包页面必须放在独立子目录里。
 - 异步跨包调用
 - 组件异步加载
@@ -99,7 +100,7 @@ pnpm build
 - 开启检查后，页面可在敏感操作前 `await requirePrivacyAuthorize()` 做预检（如手机号授权、选图），未同意时先弹隐私弹窗；关闭检查时该预检会直接返回 true
 - 非微信端（H5 / App / 其他小程序）全部降级为「视为已授权」，打开隐私政策时回退到本地协议页
 - ⚠️ 隐私接口（`chooseImage` / `chooseMedia` / `getLocation` 等）必须先在「公众平台 → 设置 → 服务内容声明 → 用户隐私保护指引」中声明对应收集类型，否则小程序端会直接报 `fail api scope is not declared in the privacy agreement`；H5 没有这一层，同一个接口两端表现不同
-- 示例页：`src/pages/business/example/privacy/index.vue`
+- 示例页：`src/pages/example/privacy/index.vue`
 
 ### 🌐 WebView 容器
 
@@ -114,7 +115,7 @@ pnpm build
 
 ### 开发环境
 
-- Node.js: 20+(现在很多项目都要求node20以上)
+- Node.js: 22+（`package.json` 的 `engines` 已限定）
 - 包管理器: pnpm(节省磁盘空间)
 - IDE: VSCode(会自动推荐插件安装)
 
@@ -223,7 +224,7 @@ const { withLoading } = useLoading()
 await withLoading(() => exportReport(), { title: '导出中...' })
 ```
 
-示例页：`src/pages/business/example/loading/index.vue`
+示例页：`src/pages/example/loading/index.vue`
 
 ### 全局错误处理与 Sentry
 
@@ -310,7 +311,3 @@ VITE_ERROR_REPORT_URL = 'https://example.com/api/client-errors'
 - `🔧 build` 构建流程、外部依赖变更 (如升级 npm 包、修改打包配置等)
 - `🐳 chore` 对构建过程或辅助工具和库的更改 (不影响源文件、测试用例)
 - `⏳️ workflow` 工作流程改进
-
-## ⭐ Star
-
-非常感谢留下星星的 `小哥哥 、小姐姐`，感谢您的支持 ❤

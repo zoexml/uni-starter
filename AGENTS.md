@@ -5,7 +5,7 @@
 
 ## 项目概览
 
-这是一个 uni-app 3.0 模板项目，目标平台包括 H5、微信小程序、支付宝小程序等。技术栈为 Vue 3 + TypeScript + Vite + Pinia + UnoCSS + Wot Design Uni + alova（另含 z-paging、uni-mini-router 等）。
+这是一个 uni-app 3.0 模板项目，默认目标平台为 H5、微信小程序、App（其他小程序平台需先安装对应的 `@dcloudio/uni-mp-*` 编译器，再补 `package.json` 脚本）。技术栈为 Vue 3 + TypeScript + Vite + Pinia + UnoCSS + Wot Design Uni + alova（另含 z-paging、uni-mini-router 等）。
 
 除非用户明确要求，不要替换框架、包管理器、UI 组件库、路由方案或请求层。
 
@@ -32,7 +32,8 @@ pnpm api                     # 根据 worma 配置生成接口代码
 
 - `src/main.ts` / `src/App.vue` — 应用入口与根组件
 - `src/pages/main/` — 主包页面（index、discover、message、my、login）
-- `src/pages/business/` — 业务分包页面（about、agreement、example、favorites、search、settings、webview）
+- `src/pages/business/` — 业务分包页面（about、agreement、favorites、search、service、settings、webview）
+- `src/pages/example/` — 示例中心独立分包，生产构建由 `VITE_ENABLE_EXAMPLE=false` 排除
 - `src/layouts/` — 布局组件
 - `src/components/` — 通用组件（自动引入，清单见 `src/components/README.md`）
 - `src/composables/` — 组合式逻辑
@@ -63,11 +64,10 @@ pnpm api                     # 根据 worma 配置生成接口代码
 | `vite-plugin-uni-components` | 组件自动引入，`directoryAsNamespace: true` |
 | `unplugin-auto-import` | API 自动引入（Vue、Pinia、VueUse、uni-app、alova、uni-mini-router、@wot-ui） |
 | `@uni-ku/bundle-optimizer` | 分包异步组件/跨包调用优化 |
-| `@uni-helper/vite-plugin-uni-middleware` | uni-app 中间件支持 |
 
 路由表通过 `uni-read-pages-vite` 读取后以 `ROUTES` 全局常量注入，供 `uni-mini-router` 使用。
 
-页面目录全部收敛在 `src/pages/` 下：主包为 `src/pages/main/`，业务二级页面统一放在 `src/pages/business/` 这一个分包目录，在 `vite.config.ts` 的 `UniPages({ dir: 'src/pages/main', subPackages: ['src/pages/business'] })` 中注册。新增业务页面直接放进 `src/pages/business/`；只有在页面体积较大或发布前会整体删除（如示例中心）时，才新增独立分包目录并往 `subPackages` 追加一项。不要再新增 `src/pages-xxx/` 这类平级目录，也不要引用旧的 `src/pages-sub/`、`src/pages-business/`。
+页面目录全部收敛在 `src/pages/` 下：主包为 `src/pages/main/`，业务二级页面统一放在 `src/pages/business/` 这一个分包目录，示例中心单独放在 `src/pages/example/`；两者都在 `vite.config.ts` 的 `UniPages({ dir: 'src/pages/main', subPackages: [...] })` 中注册。新增业务页面直接放进 `src/pages/business/`；只有页面体积较大或发布前会整体删除时，才新增独立分包目录（参考 `src/pages/example`）。不要再新增 `src/pages-xxx/` 这类平级目录，也不要引用旧的 `src/pages-sub/`、`src/pages-business/`。
 
 注意 `dir` 与 `subPackages` 不能互相包含：`uni-pages` 扫描主包与分包时共用同一份 `exclude`，所以主包页面必须放在独立子目录，不能直接把分包放进 `src/pages/` 根下。
 
@@ -89,8 +89,9 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 - 认证模式由 `VITE_AUTH_MODE` 决定（`single` / `double`），接口元信息用 `meta.authRole` 区分是否需要登录
 - 所有页面 API 调用应使用 `http.get/post/put/delete` 或 alova hooks（`useRequest`、`usePagination` 等）
 - 请求失败提示由 `meta.toast` 控制，全局 loading 由 `meta.loading` 控制（`true` / 字符串 / `{ title, delay, mask }`），缺省都不触发；结束请求时先释放 loading 再 toast
+- `VITE_SERVER_BASEURL` 为空时，`http` 实例自动使用 `src/mocks/adapter.ts` 的 mock 适配器；页面统一通过 `@/apis/*` 或 `http.get/post/...` 发请求，不要直接 import `@/mocks/*`
 - mock 模式下响应由 `src/mocks/adapter.ts` 统一补 uniapp 响应结构与 `{ code, message, data }` 业务信封，handler 只返回业务数据；handler 直接返回 `{ code, message }` 时按自带信封处理（可用于演示错误码）
-- 写 mock handler 时注意取参：`@alova/mock` 把查询串放在 `query`，路径参数才在 `params`，用 adapter 里的 `readParam()` 取值，不要直接读 `params`
+- 写 mock handler 时注意取参：`@alova/mock` 把请求体放在 `data`、查询串放在 `query`、路径参数放在 `params`，统一用 adapter 里的 `readParam()` 取值
 
 ### 主题系统
 
@@ -128,7 +129,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 - 登录页当前只用**手机号验证码登录**（工具、真机都可用，链路完整）
 - **手机号一键登录**（原生 `button open-type="getPhoneNumber"`）由 `src/common/constants.ts` 的 `ENABLE_PHONE_AUTH` 控制，**默认关闭**：该组件要求小程序为非个人主体且已微信认证，否则点击只会拿到「没有权限」。资质到位后改成 `true`，登录页会自动渲染授权按钮（`#ifdef MP-WEIXIN` 内，非微信端不渲染）
 - 一键登录的 `event.detail` 解析抽在 `src/utils/phone-auth.ts`（`parsePhoneAuthEvent`），与 `AuthPhone` 组件共用；解析要区分「用户取消」（静默）与「其它失败」（透出原始 errMsg），否则无权限这类问题会被当成取消吞掉，表现为「点了没反应」
-- 登录动作复用 `usePhoneAuth`（换 session、写 store、埋点、回跳），默认走 mock，接后端时传 `usePhoneAuth({ login: loginByPhoneAuthApi })`
+- 登录动作复用 `usePhoneAuth`（换 session、写 store、埋点、回跳），默认调用 `@/apis/auth` 的 `loginByPhoneAuthApi`，未配置后端时由 mock adapter 接管
 - 不带「微信授权登录」：`wx.getUserInfo` / `wx.getUserProfile` 已不返回真实昵称头像，微信侧能拿到的只有 openid（后端 code2Session 换）与用户主动授权的手机号；需要昵称头像时用 `chooseAvatar` + `input type="nickname"` 让用户自己填
 - 非微信端无 `getPhoneNumber`，一键登录按钮通过 `#ifdef MP-WEIXIN` 只在小程序端渲染
 
@@ -170,7 +171,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 - 兜底：401 跳登录、App 退到后台（`App.vue` 的 `onHide`）会调用 `forceCloseLoading()` 清空计数
 - 状态只有一份（在 utils 层），`useLoading` 通过 `subscribeLoadingState` 订阅，不要另起一份计数
 
-示例页面统一放在 `src/pages/business/example/` 目录（示例中心入口页 + `example/demo` 组件示例、`example/tracker` 埋点、`example/upload` 上传、`example/avatar` 头像裁剪、`example/form` 复杂表单、`example/bridge` 桥接、`example/loading` 请求 loading、`example/privacy` 隐私协议，由 `example/index.vue` 汇总入口）。
+示例页面统一放在 `src/pages/example/` 目录（示例中心入口页 + `demo` 组件示例、`tracker` 埋点、`upload` 上传、`avatar` 头像裁剪、`form` 复杂表单、`bridge` 桥接、`loading` 请求 loading、`privacy` 隐私协议，由 `index.vue` 汇总入口）。该分包默认参与构建，`.env.production` 中 `VITE_ENABLE_EXAMPLE=false` 时会整体排除，首页对应入口同步隐藏。
 
 ## 内置组件与 composable
 
@@ -194,7 +195,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 
 - Vue SFC 使用 `<script setup lang="ts">`，块顺序：`<script>` → `<template>` → `<style>`
 - 页面组件负责编排，可复用 UI 放 `src/components/`，可复用逻辑放 `src/composables/`
-- 主包页面放 `src/pages/main/`，业务分包页面放 `src/pages/<业务名>/` 并在 `vite.config.ts` 的 `subPackages` 注册
+- 主包页面放 `src/pages/main/`，业务分包页面放 `src/pages/business/`，示例页放 `src/pages/example/`，均在 `vite.config.ts` 的 `subPackages` 注册
 - Props 和 emits 必须类型明确
 - SCSS 必须使用嵌套选择器（`&`），禁止平铺顶层类名
 - 请求层复用现有 alova 模式，不引入新的 HTTP 客户端
@@ -226,6 +227,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 | `VITE_TRACKER_URL` | 埋点上报地址；为空时 dev 打印批次丢弃，prod 仅告警一次 |
 | `VITE_TRACKER_BATCH_SIZE` | 埋点批量冲刷阈值，默认 `10` |
 | `VITE_TRACKER_FLUSH_INTERVAL` | 埋点定时冲刷间隔 ms，默认 `5000` |
+| `VITE_ENABLE_EXAMPLE` | 是否把示例中心 `src/pages/example` 打进产物，`'false'` 排除；`.env.production` 默认 `false` |
 
 ## Git 和工作区规则
 

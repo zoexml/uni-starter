@@ -1,27 +1,10 @@
 /**
  * 通用内容类 mock 数据：协议富文本、资讯列表。
  * 收藏页与搜索页共用同一份资讯数据，避免两处维护同一套结构。
+ * 页面通过 `@/apis/content` 与 mock adapter 消费，不直接 import 本文件。
  */
-
-export interface ArticleItem {
-  id: string
-  title: string
-  time: string
-  image?: string
-  category: string
-}
-
-export type AgreementType = 'user' | 'privacy'
-
-export interface AgreementMeta {
-  type: AgreementType
-  title: string
-}
-
-export const AGREEMENT_LIST: AgreementMeta[] = [
-  { type: 'user', title: '用户协议' },
-  { type: 'privacy', title: '隐私政策' },
-]
+import type { AgreementType, ArticleItem, ArticleQuery } from '@/types/content'
+import type { PageResult } from '@/types/index'
 
 const AGREEMENT_CONTENT: Record<AgreementType, string> = {
   user: `
@@ -114,44 +97,15 @@ export const fetchAgreementContent = (type: AgreementType) => {
   return wait(AGREEMENT_CONTENT[type] ?? '')
 }
 
-/** 我的收藏（当前返回固定的一批资讯，便于模板演示） */
-export const fetchFavoriteList = () => {
-  return wait(ARTICLE_POOL.slice(0, 4))
-}
-
-/** 关键词搜索，空关键词返回全部 */
-export const searchArticles = (keyword: string) => {
-  const trimmed = keyword.trim().toLowerCase()
-
-  if (!trimmed) return wait<ArticleItem[]>([])
-
-  const matched = ARTICLE_POOL.filter(item =>
-    item.title.toLowerCase().includes(trimmed) || item.category.toLowerCase().includes(trimmed),
-  )
-
-  return wait(matched)
-}
-
-/** 分页响应结构，与后端常见格式一致（列表 + 总数） */
-export interface PageResult<T> {
-  list: T[]
-  total: number
-}
-
-const paginate = <T>(list: T[], page: number, pageSize: number): PageResult<T> => {
+const paginate = (list: ArticleItem[], page: number, pageSize: number): PageResult<ArticleItem> => {
   const start = (page - 1) * pageSize
 
   return {
     list: list.slice(start, start + pageSize),
     total: list.length,
+    page,
+    pageSize,
   }
-}
-
-export interface ArticleQuery {
-  page: number
-  pageSize: number
-  /** 关键词，空字符串表示不过滤 */
-  keyword?: string
 }
 
 const filterArticles = (keyword?: string) => {
@@ -169,6 +123,3 @@ export function fetchArticlePage(query: ArticleQuery) {
 
   return wait(paginate(matched, query.page, query.pageSize))
 }
-
-/** 搜索页的热门关键词 */
-export const HOT_KEYWORDS = ['材料准备', '常见问题', '新手指南', '费用说明']

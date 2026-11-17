@@ -7,31 +7,36 @@
  *
  * 新增 mock 接口的步骤：
  * 1. 在这里用 `defineMock` 补一个接口，handler 直接返回业务数据（不用自己套信封）
- * 2. 页面用 `http.Get('/article/page')` 正常请求
+ * 2. 页面通过 `@/apis/*` 或 `http.Get` 正常请求
  */
-import type { uniappRequestAdapter } from '@alova/adapter-uniapp'
-import { createAlovaMockAdapter, defineMock } from '@alova/mock'
-import type { ArticleQuery } from '@/mocks/content'
+import type { AgreementType, ArticleQuery } from '@/types/content'
 import type { IResponse } from '@/types/index'
-import { fetchArticlePage } from '@/mocks/content'
+import type { UploadSignatureParams } from '@/types/upload'
+import type { PhoneAuthPayload } from '@/types/user'
+import { createAlovaMockAdapter, defineMock } from '@alova/mock'
+import { uniappRequestAdapter } from '@alova/adapter-uniapp'
+import { ResultEnum } from '@/common/enum'
+import { fetchAgreementContent, fetchArticlePage } from '@/mocks/content'
+import { mockLoginByPhone, mockLoginByPhoneAuth, mockLogout, mockSendVerifyCode } from '@/mocks/auth'
+import { CHAT_SESSIONS, CHAT_WELCOME, mockSendMessage } from '@/mocks/service'
+import { mockFetchUploadSignature } from '@/mocks/upload'
 
-/** mock 响应的默认延迟（ms），用来模拟真实网络耗时 */
-const MOCK_DELAY = 300
 /** 业务成功码，与 `ResultEnum.Success` 对齐 */
-const MOCK_SUCCESS_CODE = 0
+const MOCK_SUCCESS_CODE = ResultEnum.Success
 
 /**
- * handler 的入参：`query` 是查询串（值均为字符串），`params` 是路径参数。
- * `@alova/mock` 不会把查询串放进 `params`，取参数时两个都要看。
+ * handler 的入参：`data` 是请求体，`query` 是查询串（值均为字符串），`params` 是路径参数。
+ * `@alova/mock` 不会把查询串放进 `params`，取参数时几个都要看。
  */
 interface MockHandlerRequest {
+  data?: Record<string, unknown>
   query?: Record<string, unknown>
   params?: Record<string, unknown>
 }
 
-/** 取参数：优先查询串，其次路径参数 */
+/** 取参数：优先请求体，其次查询串，最后路径参数 */
 function readParam(request: MockHandlerRequest, key: string) {
-  return request.query?.[key] ?? request.params?.[key]
+  return request.data?.[key] ?? request.query?.[key] ?? request.params?.[key]
 }
 
 /** 把查询参数安全转成数字，非法值回退默认值 */
@@ -48,9 +53,17 @@ function toNonNegativeInt(value: unknown, fallback: number) {
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
 }
 
+/** 把 mock 里抛出的业务错误转成业务信封，交给 `http` 统一解包与提示 */
+function toBusinessError(error: unknown) {
+  return {
+    code: ResultEnum.Error,
+    message: error instanceof Error ? error.message : '操作失败',
+  }
+}
+
 /**
  * 分页资讯接口：收藏页与搜索页共用，演示 usePagination。
- * 与真实后端约定一致：query 带 page / pageSize / keyword，响应为 { list, total }。
+ * 与真实后端约定一致：query 带 page / pageSize / keyword，响应为 { list, total, page, pageSize }。
  */
 const articlePageMock = defineMock({
   '/article/page': (request: MockHandlerRequest) => {
@@ -79,6 +92,77 @@ const loadingDemoMock = defineMock({
     }
 
     return { ms, finishedAt: Date.now() }
+  },
+})
+
+/** 登录相关：页面走 `@/apis/auth`，这里只负责返回 mock 会话 */
+const authMock = defineMock({
+  '[POST]/auth/send-code': async (request: MockHandlerRequest) => {
+    try {
+      return await mockSendVerifyCode(String(readParam(request, 'phone') ?? ''))
+    } catch (error) {
+      return toBusinessError(error)
+    }
+  },
+
+  '[POST]/auth/login': async (request: MockHandlerRequest) => {
+    try {
+      return await mockLoginByPhone(
+        String(readParam(request, 'phone') ?? ''),
+        String(readParam(request, 'verifyCode') ?? ''),
+      )
+    } catch (error) {
+      return toBusinessError(error)
+    }
+  },
+
+  '[POST]/auth/login/phone': async (request: MockHandlerRequest) => {
+    try {
+      return await mockLoginByPhoneAuth((request.data ?? {}) as PhoneAuthPayload)
+    } catch (error) {
+      return toBusinessError(error)
+    }
+  },
+
+  '[POST]/auth/logout': async () => {
+    await mockLogout()
+    return true
+  },
+
+  /** 双 token 模式下的刷新接口，返回一对可用的新 token */
+  '[POST]/auth/refresh': () => {
+    const stamp = Date.now()
+    return {
+      token: `mock_refresh_token_${stamp}`,
+      refreshToken: `mock_refresh_refresh_${stamp}`,
+    }
+  },
+})
+
+/** 协议详情 */
+const agreementMock = defineMock({
+  '/agreement/detail': (request: MockHandlerRequest) => {
+    const type = readParam(request, 'type') === 'privacy' ? 'privacy' : 'user'
+    return fetchAgreementContent(type as AgreementType)
+  },
+})
+
+/** 客服会话 */
+const serviceMock = defineMock({
+  '/service/sessions': () => CHAT_SESSIONS,
+  '/service/welcome': () => CHAT_WELCOME,
+  '[POST]/service/send': (request: MockHandlerRequest) =>
+    mockSendMessage(String(readParam(request, 'content') ?? '')),
+})
+
+/** 上传直传凭证 */
+const uploadMock = defineMock({
+  '[POST]/upload/signature': async (request: MockHandlerRequest) => {
+    try {
+      return await mockFetchUploadSignature((request.data ?? {}) as unknown as UploadSignatureParams)
+    } catch (error) {
+      return toBusinessError(error)
+    }
   },
 })
 
@@ -114,12 +198,24 @@ const buildMockResponse = ({ status, body }: { status: number, body: unknown }) 
  */
 export function createMockAdapter(): typeof uniappRequestAdapter {
   const options = {
-    delay: MOCK_DELAY,
+    // 延迟由各 mock 数据自己控制，适配器不再额外叠加
+    delay: 0,
     matchMode: 'pathname',
+    // 未匹配到 mock 的接口回落到真实请求，避免直接抛 "cannot find the httpAdapter"
+    httpAdapter: uniappRequestAdapter,
+    // 默认的 console 表格会刷屏，模板里保持控制台干净
+    mockRequestLogger: false,
     onMockResponse: buildMockResponse,
   } as unknown as Parameters<typeof createAlovaMockAdapter>[1]
 
-  return createAlovaMockAdapter([articlePageMock, loadingDemoMock], options) as unknown as typeof uniappRequestAdapter
+  return createAlovaMockAdapter([
+    articlePageMock,
+    loadingDemoMock,
+    authMock,
+    agreementMock,
+    serviceMock,
+    uploadMock,
+  ], options) as unknown as typeof uniappRequestAdapter
 }
 
 /** 判断当前是否处于 mock 模式（未配置后端地址时） */

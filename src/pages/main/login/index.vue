@@ -11,7 +11,7 @@
 </route>
 
 <script lang="ts" setup>
-import { mockLoginByPhone, mockSendVerifyCode } from '@/mocks/auth'
+import { loginApi, sendVerifyCodeApi } from '@/apis/auth'
 import { useLoginRedirect } from '@/composables/useLoginRedirect'
 import { usePhoneAuth } from '@/composables/usePhoneAuth'
 import { useTracker, useTrackPageView } from '@/composables/useTracker'
@@ -31,8 +31,8 @@ const { goAfterLogin } = useLoginRedirect()
 
 /**
  * 手机号一键登录：走微信原生授权按钮（open-type="getPhoneNumber"），
- * 拿到的 code 交给 usePhoneAuth 换 session —— 默认 mock，接后端时传
- * `usePhoneAuth({ login: loginByPhoneAuthApi })` 即可。
+ * 拿到的 code 交给 usePhoneAuth 换 session —— 内部默认走 `@/apis/auth`，
+ * 未配置后端时由 mock adapter 接管，接后端后页面代码不用改。
  */
 const {
   loading: phoneAuthLoading,
@@ -103,7 +103,7 @@ const handleSendCode = async () => {
 
   try {
     codeLoading.value = true
-    const result = await mockSendVerifyCode(phone.value)
+    const result = await sendVerifyCodeApi(phone.value)
     verifyCode.value = result.verifyCode
     startCountdown(60)
     uni.showToast({ title: `Mock 验证码：${result.verifyCode}`, icon: 'none' })
@@ -119,7 +119,7 @@ const handlePhoneLogin = async () => {
 
   try {
     loginLoading.value = true
-    const session = await mockLoginByPhone(phone.value, verifyCode.value)
+    const session = await loginApi(phone.value, verifyCode.value)
     userStore.setLoginSession(session)
     track('user_login', { method: 'phone' })
     uni.showToast({ title: '登录成功', icon: 'success' })

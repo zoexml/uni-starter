@@ -12,8 +12,8 @@
 </route>
 
 <script lang="ts" setup>
-import type { AgreementType } from '@/mocks/content'
-import { fetchAgreementContent } from '@/mocks/content'
+import type { AgreementType } from '@/types/content'
+import { fetchAgreementApi } from '@/apis/content'
 import { useTrackPageView } from '@/composables/useTracker'
 
 useTrackPageView()
@@ -46,7 +46,7 @@ onLoad(async (options) => {
   }
 
   try {
-    content.value = await fetchAgreementContent(type.value)
+    content.value = await fetchAgreementApi(type.value)
   } finally {
     loading.value = false
   }
