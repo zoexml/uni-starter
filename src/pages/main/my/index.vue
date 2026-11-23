@@ -123,6 +123,8 @@ async function handleLogout() {
         userStore.logout()
         track('user_logout')
         uni.showToast({ title: '已退出登录', icon: 'success' })
+      } catch {
+        // 错误提示由请求层统一处理，这里只兜住 Promise，避免 unhandled rejection
       } finally {
         logoutLoading.value = false
       }

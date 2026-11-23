@@ -104,9 +104,14 @@ const handleSendCode = async () => {
   try {
     codeLoading.value = true
     const result = await sendVerifyCodeApi(phone.value)
-    verifyCode.value = result.verifyCode
     startCountdown(60)
-    uni.showToast({ title: `Mock 验证码：${result.verifyCode}`, icon: 'none' })
+    // 只有 mock 会在响应里带回验证码；真实接口不返回时不要回填，避免清空用户已输入的内容
+    if (result.verifyCode) {
+      verifyCode.value = result.verifyCode
+      uni.showToast({ title: `验证码已发送，Mock 验证码：${result.verifyCode}`, icon: 'none' })
+    } else {
+      uni.showToast({ title: '验证码已发送', icon: 'none' })
+    }
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '验证码发送失败', icon: 'none' })
   } finally {

@@ -23,7 +23,7 @@ pnpm type-check              # TypeScript 类型检查
 pnpm lint                    # ESLint 检查
 pnpm lint:fix                # ESLint 自动修复
 pnpm lint:stylelint          # Stylelint 修复
-pnpm api                     # 根据 worma 配置生成接口代码
+pnpm api                     # 根据 worma 配置生成接口代码（需先放置 openapi.json）
 ```
 
 验证改动时，涉及组件/页面/类型的最小命令组合为 `pnpm type-check && pnpm lint`；尽量选择和改动范围匹配的最小命令组合。
@@ -39,7 +39,7 @@ pnpm api                     # 根据 worma 配置生成接口代码
 - `src/composables/` — 组合式逻辑
 - `src/stores/` — Pinia 状态管理
 - `src/router/` — 路由配置
-- `src/apis/` — API 模块，部分文件由 OpenAPI 生成
+- `src/apis/` — 业务 API 模块，手写封装并复用 `src/utils/http`；`pnpm api` 的生成结果输出到 `src/apis/generated/`
 - `src/utils/` — 通用工具函数
 - `src/styles/` — 全局样式
 - `src/static/` — uni-app 静态资源
@@ -90,6 +90,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 - 所有页面 API 调用应使用 `http.get/post/put/delete` 或 alova hooks（`useRequest`、`usePagination` 等）
 - 请求失败提示由 `meta.toast` 控制，全局 loading 由 `meta.loading` 控制（`true` / 字符串 / `{ title, delay, mask }`），缺省都不触发；结束请求时先释放 loading 再 toast
 - `VITE_SERVER_BASEURL` 为空时，`http` 实例自动使用 `src/mocks/adapter.ts` 的 mock 适配器；页面统一通过 `@/apis/*` 或 `http.get/post/...` 发请求，不要直接 import `@/mocks/*`
+- 切真实接口只需在 `.env.*` 配置 `VITE_SERVER_BASEURL`（上传另配 `VITE_UPLOAD_BASEURL`），页面和 mock 目录都不用改；确认不再需要 mock 后可整目录删除 `src/mocks/`，并移除 `src/utils/http.ts` 中的 `isMockMode()` 分支及 `@alova/mock` 依赖
 - mock 模式下响应由 `src/mocks/adapter.ts` 统一补 uniapp 响应结构与 `{ code, message, data }` 业务信封，handler 只返回业务数据；handler 直接返回 `{ code, message }` 时按自带信封处理（可用于演示错误码）
 - 写 mock handler 时注意取参：`@alova/mock` 把请求体放在 `data`、查询串放在 `query`、路径参数放在 `params`，统一用 adapter 里的 `readParam()` 取值
 
@@ -211,7 +212,7 @@ Pinia + `pinia-plugin-persistedstate`，使用 `uni.getStorageSync`/`uni.setStor
 - `src/manifest.json` — uni-app manifest
 - `src/types/` 下的 `auto-imports.d.ts`、`components.d.ts`、`uni-pages.d.ts`、`async-component.d.ts`、`async-import.d.ts`
 
-如需调整自动生成的 API 代码，修改 `worma.config.js` 后运行 `pnpm api`。生成的接口代码位于 `src/apis/generated/`，其 `index.ts` 由配置中的自定义插件替换为项目现有 `http` 实例的再导出，接口函数会直接复用项目的 alova 请求层。
+接口代码生成走 `worma.config.js`：读取仓库根目录的 `openapi.json`（该文件未随仓库提交，需自行放入），执行 `pnpm api` 后输出到 `src/apis/generated/`，其 `index.ts` 由配置中的自定义插件替换为项目现有 `http` 实例的再导出。没有 `openapi.json` 时不要运行该命令；当前 `src/apis/*.ts` 均为手写封装。
 
 ## 环境变量
 
