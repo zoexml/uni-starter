@@ -1,5 +1,8 @@
 shamefullyHoist: true
 
+overrides:
+  cross-spawn@<7.1.0: 7.1.2
+
 allowBuilds:
   '@parcel/watcher': true
   '@uni-helper/unocss-preset-uni': true
