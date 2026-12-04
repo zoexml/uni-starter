@@ -2,6 +2,7 @@ shamefullyHoist: true
 
 overrides:
   cross-spawn@<7.1.0: 7.1.2
+  postcss: 8.5.23
 
 allowBuilds:
   '@parcel/watcher': true
