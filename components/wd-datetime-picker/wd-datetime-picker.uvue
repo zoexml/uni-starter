@@ -1,0 +1,85 @@
+<script lang="ts" setup>import { computed } from 'vue'
+const props = withDefaults(defineProps<{
+  modelValue?: number | string
+  title?: string
+  type?: string
+  error?: boolean
+}>(), {
+  modelValue: '',
+  title: '请选择',
+  type: 'date',
+  error: false,
+})
+
+const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+const dateString = computed(() => {
+  const value = props.modelValue
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+})
+
+const handleChange = (event: any) => {
+  const value = event.detail.value
+  const parts = String(value).split('-')
+  const timestamp = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime()
+  emit('update:modelValue', timestamp)
+}
+</script>
+
+<template>
+  <view class="wd-datetime-picker" :class="props.error ? 'wd-datetime-picker--error' : ''">
+    <text class="wd-datetime-picker__title">{{ props.title }}</text>
+    <picker mode="date" :value="dateString" @change="handleChange">
+      <view class="wd-datetime-picker__value">
+        <text :class="dateString ? 'wd-datetime-picker__text' : 'wd-datetime-picker__placeholder'">
+          {{ dateString || '请选择日期' }}
+        </text>
+      </view>
+    </picker>
+  </view>
+</template>
+
+<style>
+.wd-datetime-picker{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 14px;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--app-color-border, #e7ece9);
+  flex-shrink: 1;
+}
+.wd-datetime-picker--error{
+  border-bottom-color: #fa4350;
+  flex-shrink: 1;
+}
+.wd-datetime-picker__title{
+  width: 84px;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+.wd-datetime-picker__value{
+  flex: 1;
+  height: 44px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.wd-datetime-picker__text{
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+.wd-datetime-picker__placeholder{
+  font-size: 14px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+</style>

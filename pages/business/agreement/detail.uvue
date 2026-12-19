@@ -1,0 +1,87 @@
+<script lang="ts" setup>import { shallowRef, computed } from 'vue'
+import type { AgreementType } from '@/types/content'
+import { useShare } from '@/composables/useShare'
+import { useRoute } from '@/utils/router'
+import { fetchAgreementApi } from '@/apis/content'
+import { useTrackPageView } from '@/composables/useTracker'
+
+useTrackPageView()
+
+const route = useRoute()
+
+const title = shallowRef('协议详情')
+const content = shallowRef('')
+const loading = shallowRef(true)
+
+const type = computed<AgreementType>(() => (route.query?.type === 'privacy' ? 'privacy' : 'user'))
+
+/**
+ * mp-html 渲染的是自建节点，父页面的 scoped 样式匹配不进去（同 custom-class 那个坑），
+ * 所以段落/标题的排版在这里给，单位用 px —— 内联样式里的 rpx 在 H5 端不会被转换。
+ * 正文的字号/行高/颜色由外层容器继承，无需重复声明。
+ */
+
+
+useShare({ title: title.value })
+
+onLoad(async (options) => {
+  const queryTitle = options?.title
+  if (typeof queryTitle === 'string' && queryTitle) {
+    title.value = decodeURIComponent(queryTitle)
+  }
+
+  try {
+    content.value = await fetchAgreementApi(type.value)
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<template>
+  <z-paging :show-scrollbar="false">
+    <template #top>
+      <Navbar :title="title" />
+    </template>
+
+    <view class="agreement-detail">
+      <view v-if="loading" class="agreement-detail__loading">
+        <Loading />
+      </view>
+
+      <view v-else class="agreement-detail__body">
+        <rich-text class="agreement-detail__rich" :nodes="content" />
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.agreement-detail{
+  min-height: 600px;
+  padding: 16px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.agreement-detail__loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  flex-shrink: 1;
+}
+.agreement-detail__body{
+  padding: 20px 16px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.agreement-detail__rich{
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+</style>

@@ -1,0 +1,356 @@
+<script lang="ts" setup>
+import { useRoute } from '@/utils/router'
+import { useShare } from '@/composables/useShare'
+import { computed } from 'vue'
+import { useTrackPageView } from '@/composables/useTracker'
+import { useWebView } from '@/composables/useWebView'
+
+useShare({ title: '网页容器' })
+useTrackPageView()
+
+const route = useRoute()
+
+const {
+  bridgeEnv,
+  bridgeLogs,
+  clearBridgeLogs,
+  errorMessage,
+  errorTitle,
+  handleFrameError,
+  handleFrameLoad,
+  handleWebViewMessage,
+  hasError,
+  iframeAllow,
+  iframeSandbox,
+  pageLoaded,
+  pageReady,
+  pageTitle,
+  pageUrl,
+  retry,
+} = useWebView()
+
+/** 带 debug=1 打开时展示桥接面板，便于验证网页侧调 bridge 的效果 */
+const debugMode = computed(() => route.query?.debug === '1' || route.query?.debug === 1)
+
+const bridgeEnvItems = computed(() => {
+  const env = bridgeEnv.value
+
+  return [
+    { label: '平台', value: env.platform },
+    { label: '桥接版本', value: `v${env.bridgeVersion}` },
+    { label: '响应模式', value: env.responseMode },
+    { label: '登录态', value: env.isLogin ? '已登录' : '未登录' },
+    { label: '开放方法', value: env.supportedMethods.join('、') || '未开放任何方法' },
+  ]
+})
+
+const formatLogTime = (time: number) => {
+  const date = new Date(time)
+
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`
+}
+
+const summarizeParams = (params?: Record<string, unknown>) => {
+  if (!params || !Object.keys(params).length) return '-'
+  return Object.entries(params)
+    .map(([key, value]) => `${key}=${typeof value === 'object' ? JSON.stringify(value) : String(value)}`)
+    .join(', ')
+}
+</script>
+
+<template>
+  <view class="webview-page">
+    <!-- #ifdef H5 -->
+    <Navbar :title="pageTitle" />
+    <!-- #endif -->
+
+    <view v-if="hasError" class="webview-page__error">
+      <view class="webview-page__error-card">
+        <view class="webview-page__error-title">
+          <text>{{ errorTitle }}</text>
+        </view>
+        <view class="webview-page__error-message">
+          <text>{{ errorMessage }}</text>
+        </view>
+        <wd-button type="primary" block @click="retry"><text>
+          重试
+        </text></wd-button>
+      </view>
+    </view>
+
+    <template v-else-if="pageReady">
+      <!-- #ifdef H5 -->
+      <view class="webview-page__frame-shell" :class="{ 'webview-page__frame-shell--debug': debugMode }">
+        <view v-if="!pageLoaded" class="webview-page__loading"><text>
+          正在加载网页...
+        </text></view>
+        <iframe
+          class="webview-page__iframe"
+          :allow="iframeAllow"
+          :sandbox="iframeSandbox"
+          :src="pageUrl"
+          @error="handleFrameError"
+          @load="handleFrameLoad"
+        />
+      </view>
+      <!-- #endif -->
+
+      <!-- #ifndef H5 -->
+      <web-view :src="pageUrl" @error="handleFrameError" @load="handleFrameLoad" @message="handleWebViewMessage" />
+      <!-- #endif -->
+
+      <!-- 调试面板：仅 debug=1 时出现，小程序端浮在 web-view 之上，H5 端为右侧抽屉 -->
+      <view v-if="debugMode" class="bridge-panel">
+        <view class="bridge-panel__head">
+          <text class="bridge-panel__title">
+            桥接调试
+          </text>
+          <text class="bridge-panel__clear" @click="clearBridgeLogs">
+            清空
+          </text>
+        </view>
+
+        <view class="bridge-panel__env">
+          <view v-for="(item, index) in bridgeEnvItems" :key="item.label" :class="['bridge-panel__env-item', index > 0 ? 'bridge-panel__env-item--spaced' : '']">
+            <text class="bridge-panel__env-label">
+              {{ item.label }}
+            </text>
+            <text class="bridge-panel__env-value">
+              {{ item.value }}
+            </text>
+          </view>
+        </view>
+
+        <view class="bridge-panel__logs">
+          <view v-if="!bridgeLogs.length" class="bridge-panel__empty"><text>
+            暂无桥接调用，网页侧调用 bridge 方法后会实时显示在这里
+          </text></view>
+          <view
+            v-for="log in bridgeLogs"
+            :key="log.id"
+            class="bridge-panel__log"
+            :class="`bridge-panel__log--${log.status}`"
+          >
+            <view class="bridge-panel__log-head">
+              <text class="bridge-panel__log-method">
+                {{ log.method }}
+              </text>
+              <text class="bridge-panel__log-time">
+                {{ formatLogTime(log.time) }}
+              </text>
+            </view>
+            <text class="bridge-panel__log-params">
+              {{ summarizeParams(log.params) }}
+            </text>
+            <text v-if="log.errorMessage" class="bridge-panel__log-error">
+              {{ log.errorCode }}: {{ log.errorMessage }}
+            </text>
+          </view>
+        </view>
+      </view>
+    </template>
+
+    <view v-else class="webview-page__loading webview-page__loading--page"><text>
+      正在准备容器...
+    </text></view>
+  </view>
+</template>
+
+<style>
+.webview-page{
+  min-height: 600px;
+  background: #f6f8f7;
+  flex-shrink: 1;
+}
+.webview-page__frame-shell{
+  position: relative;
+  height: 560px;
+  background: #fff;
+  flex-shrink: 1;
+}
+.webview-page__frame-shell--debug{
+  height: 280px;
+  flex-shrink: 1;
+}
+.webview-page__iframe{
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border: 0;
+  flex-shrink: 1;
+}
+.webview-page__loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #66736e;
+  flex-shrink: 1;
+}
+.webview-page__loading--page{
+  min-height: 600px;
+  flex-shrink: 1;
+}
+.webview-page__error{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 600px;
+  padding: 16px;
+  flex-shrink: 1;
+}
+.webview-page__error-card{
+  width: 100%;
+  padding: 20px 16px;
+  background: #fff;
+  border: 0.5px solid #edf1ef;
+  border-radius: 10px;
+  flex-shrink: 1;
+}
+.webview-page__error-title{
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.webview-page__error-message{
+  margin-top: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #66736e;
+  flex-shrink: 1;
+}
+.bridge-panel{
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  max-height: 400px;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 0.5px solid #edf1ef;
+  box-shadow: 0 -4px 12px rgba(23, 33, 29, 0.08);
+  flex-shrink: 1;
+}
+.bridge-panel__head{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 1;
+}
+.bridge-panel__title{
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.bridge-panel__clear{
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #0055fe;
+  flex-shrink: 1;
+}
+.bridge-panel__env{
+  padding: 10px;
+  margin-top: 10px;
+  background: #f6f8f7;
+  border-radius: 6px;
+  flex-shrink: 1;
+}
+.bridge-panel__env-item{
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start; margin-top: 5px;
+  flex-shrink: 1;
+}
+.bridge-panel__env-label{
+  flex-shrink: 0;
+  width: 70px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #77827e;
+}
+.bridge-panel__env-value{
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #17211d;
+  word-break: break-all;
+}
+.bridge-panel__logs{
+  margin-top: 10px;
+  flex-shrink: 1;
+}
+.bridge-panel__empty{
+  padding: 16px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8a9691;
+  text-align: center;
+  background: #f6f8f7;
+  border-radius: 6px;
+  flex-shrink: 1;
+}
+.bridge-panel__log{
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #f6f8f7;
+  border-left: 3px solid #07c160;
+  border-radius: 6px;
+  flex-shrink: 1;
+}
+.bridge-panel__log--error{
+  border-left-color: #cf3d32;
+  flex-shrink: 1;
+}
+.bridge-panel__log-head{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 1;
+}
+.bridge-panel__log-method{
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.bridge-panel__log-time{
+  font-size: 11px;
+  line-height: 1.4;
+  color: #8a9691;
+  flex-shrink: 1;
+}
+.bridge-panel__log-params{
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #66736e;
+  word-break: break-all;
+  flex-shrink: 1;
+}
+.bridge-panel__log-error{
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #cf3d32;
+  word-break: break-all;
+  flex-shrink: 1;
+}
+.bridge-panel__env-item--spaced{
+  margin-top: 5px;
+  flex-shrink: 1;
+}
+</style>

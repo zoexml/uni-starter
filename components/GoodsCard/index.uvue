@@ -1,0 +1,116 @@
+<script setup lang="ts">export interface GoodsCardItem {
+  desc?: string
+  id?: string | number
+  image?: string
+  originPrice?: string | number
+  price?: string | number
+  title: string
+}
+
+interface Props {
+  item: GoodsCardItem
+  customClass?: string
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  click: [item: GoodsCardItem]
+}>()
+
+const handleClick = (item: GoodsCardItem) => {
+  emit('click', item)
+}
+</script>
+
+<template>
+  <view class="e-goods-card" :class="props.customClass" @click="handleClick(item)">
+    <image class="e-goods-card__image" :src="item.image" mode="aspectFill" />
+    <view class="e-goods-card__content">
+      <view class="e-goods-card__title">
+        <text>{{ item.title }}</text>
+      </view>
+      <view v-if="item.desc" class="e-goods-card__desc">
+        <text>{{ item.desc }}</text>
+      </view>
+      <view class="e-goods-card__price">
+        <text class="e-goods-card__price-symbol">
+          ￥
+        </text>
+        <text class="e-goods-card__price-current">
+          {{ item.price }}
+        </text>
+        <text v-if="item.originPrice" class="e-goods-card__price-origin">
+          ￥{{ item.originPrice }}
+        </text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.e-goods-card{
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.e-goods-card__image{
+  flex: 0 0 110px;
+  width: 110px;
+  height: 110px;
+  background: var(--app-primary-soft);
+}
+.e-goods-card__content{
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+}
+.e-goods-card__title{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--app-color-text);
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+.e-goods-card__desc{
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.e-goods-card__price{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 12px;
+  color: var(--wot-primary-6);
+  flex-shrink: 1;
+}
+.e-goods-card__price-symbol{
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 1;
+}
+.e-goods-card__price-current{
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 1;
+}
+.e-goods-card__price-origin{
+  margin-left: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--app-color-text-placeholder);
+  flex-shrink: 1;
+}
+</style>

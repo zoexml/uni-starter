@@ -1,0 +1,25 @@
+<script lang="ts" setup>const props = withDefaults(defineProps<{ size?: number, color?: string }>(), { size: 20, color: '' })
+</script>
+
+<template>
+  <view class="wd-loading">
+    <text class="wd-loading__text" :style="color ? `color: ${color}` : ''">···</text>
+  </view>
+</template>
+
+<style>
+.wd-loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 1;
+}
+.wd-loading__text{
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--wot-primary-6, #0055fe);
+  flex-shrink: 1;
+}
+</style>

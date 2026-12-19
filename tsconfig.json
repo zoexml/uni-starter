@@ -1,43 +1,36 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "jsx": "preserve",
-    "jsxImportSource": "vue",
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
-    "useDefineForClassFields": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./*"]
     },
     "resolveJsonModule": true,
     "types": [
-      "vite/client",
       "@dcloudio/types",
-      "miniprogram-api-typings",
-      "@uni-helper/uni-types",
-      "@wot-ui/ui/global",
-      "z-paging/types",
-      "./src/typings.d.ts"
+      "miniprogram-api-typings"
     ],
+    "lib": ["ESNext", "DOM"],
     "strict": true,
     "noImplicitThis": true,
     "sourceMap": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "verbatimModuleSyntax": true,
+    "verbatimModuleSyntax": false,
     "skipLibCheck": true
   },
   "include": [
-    "**/*.d.ts",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.jsx",
-    "src/**/*.vue"
+    "main.ts",
+    "common/**/*.ts",
+    "composables/**/*.ts",
+    "stores/**/*.ts",
+    "utils/**/*.ts",
+    "apis/**/*.ts",
+    "mocks/**/*.ts",
+    "tabbar/**/*.ts",
+    "types/**/*.d.ts"
   ],
-  "exclude": ["node_modules"],
-  "vueCompilerOptions": {
-    // 调整 Volar（Vue 语言服务工具）解析行为，用于为 uni-app 组件提供 TypeScript 类型
-    "plugins": ["@uni-helper/uni-types/volar-plugin"]
-  }
+  "exclude": ["node_modules", "src", "dist", "scripts"]
 }

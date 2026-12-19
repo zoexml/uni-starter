@@ -1,0 +1,210 @@
+<script lang="ts" setup>
+import { useShare } from '@/composables/useShare'
+import { computed, onUnmounted } from 'vue'
+import { useTracker, useTrackPageView } from '@/composables/useTracker'
+import { registerTrackerAdapter } from '@/utils/tracker'
+import { createConsoleTrackerAdapter } from '@/utils/tracker-console-adapter'
+
+useShare({ title: '埋点示例' })
+useTrackPageView()
+const { flush, isEnabled, isFlushing, lastEvent, queueSize, track } = useTracker()
+
+/**
+ * 演示自定义适配器：注册一个控制台适配器，
+ * 之后每次 flush 的批次都会额外打到控制台（不影响内置 HTTP 适配器）。
+ * 接神策 / 友盟时把 createConsoleTrackerAdapter 换成对应实现即可。
+ */
+const consoleAdapter = createConsoleTrackerAdapter()
+registerTrackerAdapter(consoleAdapter)
+
+const lastEventText = computed(() => {
+  const event = lastEvent.value
+  if (!event) return '暂无事件'
+
+  const location = event.pagePath ? ` @ ${event.pagePath}` : ''
+  const params = event.params ? ` ${JSON.stringify(event.params)}` : ''
+
+  return `${event.event}${location}${params}`
+})
+
+const handleTrack = () => {
+  track('demo_button_click', { source: 'example' })
+}
+
+const handleFlush = () => {
+  void flush()
+}
+
+const handleTrackWithConsole = () => {
+  track('adapter_demo_event', { source: 'console-adapter' })
+  void flush()
+}
+
+onUnmounted(() => {
+  // 注册表是模块级的，示例页离开时关掉输出即可，无需注销（注销会影响其它适配器）
+  consoleAdapter.setEnabled(false)
+})
+</script>
+
+<template>
+  <z-paging :show-scrollbar="true">
+    <template #top>
+      <Navbar title="埋点示例" />
+    </template>
+
+    <view class="tracker-page">
+      <view class="tracker-section">
+        <view class="tracker-section__title"><text>
+          运行状态
+        </text></view>
+        <view class="tracker-row">
+          <text class="tracker-row__label">
+            埋点开关
+          </text>
+          <text class="tracker-row__value">
+            {{ isEnabled ? '已启用' : '未启用' }}
+          </text>
+        </view>
+        <view class="tracker-row">
+          <text class="tracker-row__label">
+            待上报事件数
+          </text>
+          <text class="tracker-row__value">
+            {{ queueSize }}
+          </text>
+        </view>
+        <view class="tracker-row">
+          <text class="tracker-row__label">
+            上报中
+          </text>
+          <text class="tracker-row__value">
+            {{ isFlushing ? '是' : '否' }}
+          </text>
+        </view>
+        <view class="tracker-row tracker-row--column">
+          <text class="tracker-row__label tracker-row__label--stacked">
+            最近事件
+          </text>
+          <text class="tracker-row__event">
+            {{ lastEventText }}
+          </text>
+        </view>
+      </view>
+
+      <view class="tracker-section">
+        <view class="tracker-section__title"><text>
+          操作
+        </text></view>
+        <view class="tracker-section__actions">
+          <wd-button custom-class="tracker-section__action" type="primary" block @click="handleTrack"><text>
+            触发示例事件
+          </text></wd-button>
+          <wd-button plain block @click="handleFlush"><text>
+            手动上报
+          </text></wd-button>
+        </view>
+      </view>
+
+      <view class="tracker-section">
+        <view class="tracker-section__title"><text>
+          自定义适配器
+        </text></view>
+        <view class="tracker-section__desc"><text>
+          本页已注册一个控制台适配器：触发事件并手动上报后，控制台会打印该批次。接三方平台（神策 / 友盟等）时实现 TrackerAdapter 并 registerTrackerAdapter 即可，队列与重试逻辑无需重写。
+        </text></view>
+        <view class="tracker-section__actions">
+          <wd-button plain block @click="handleTrackWithConsole"><text>
+            触发事件并输出批次
+          </text></wd-button>
+        </view>
+      </view>
+
+      <view class="tracker-section">
+        <view class="tracker-section__title"><text>
+          说明
+        </text></view>
+        <view class="tracker-section__desc"><text>
+          事件默认在内存队列中累积，达到 VITE_TRACKER_BATCH_SIZE 或间隔 VITE_TRACKER_FLUSH_INTERVAL 时批量冲刷；配置 VITE_TRACKER_URL 后经 HTTP 适配器上报。开发环境未配置 URL 时，事件以 [tracker] 前缀打印到控制台，不真正上报。
+        </text></view>
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.tracker-page{
+  min-height: 600px;
+  padding: 16px;
+  background: #f6f8f7;
+  flex-shrink: 1;
+}
+.tracker-section{
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 0.5px solid #edf1ef;
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.tracker-section__title{
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.tracker-section__actions{
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+}
+.tracker-section__action{
+  margin-bottom: 9px;
+  flex-shrink: 1;
+}
+.tracker-section__desc{
+  font-size: 12px;
+  line-height: 1.7;
+  color: #66736e;
+  flex-shrink: 1;
+}
+.tracker-row{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  flex-shrink: 1;
+}
+.tracker-row--column{
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 1;
+}
+.tracker-row__label{
+  font-size: 13px;
+  color: #77827e;
+  flex-shrink: 1;
+}
+.tracker-row__label--stacked{
+  margin-bottom: 4px;
+  flex-shrink: 1;
+}
+.tracker-row__value{
+  font-size: 13px;
+  font-weight: 600;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.tracker-row__event{
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #17211d;
+  word-break: break-all;
+  background: #f6f8f7;
+  border-radius: 4px;
+  flex-shrink: 1;
+}
+</style>

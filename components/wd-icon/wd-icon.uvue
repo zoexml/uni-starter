@@ -1,0 +1,66 @@
+<script lang="ts" setup>import { computed } from 'vue'
+const props = withDefaults(defineProps<{
+  name?: string
+  color?: string
+  size?: number | string
+  customClass?: string
+  customStyle?: string
+}>(), {
+  name: '',
+  color: '',
+  size: '',
+  customClass: '',
+  customStyle: '',
+})
+
+const ICON_MAP: Record<string, string> = {
+  'right': '›',
+  'arrow-right': '›',
+  'apps': '▦',
+  'settings': '⚙',
+  'folder': '▱',
+  'edit': '✎',
+  'camera': '◉',
+  'link': '∞',
+  'loading': '◌',
+  'lock': '⚿',
+  'info': 'ⓘ',
+  'star': '★',
+  'search-line': '⌕',
+  'search': '⌕',
+  'message': '✉',
+  'user': '●',
+  'mobile': '▯',
+  'headset': '♫',
+  'picture': '▣',
+  'safe': '✓',
+  'close': '×',
+  'home': '⌂',
+  'compass': '◎',
+  'delete': '⌫',
+  'clear': '×',
+}
+
+const glyph = computed(() => ICON_MAP[props.name] || '•')
+
+const iconStyle = computed(() => {
+  const parts: string[] = []
+  if (props.color) parts.push(`color: ${props.color}`)
+  if (props.size) parts.push(`font-size: ${props.size}px`)
+  if (props.customStyle) parts.push(props.customStyle)
+  return parts.join(';')
+})
+</script>
+
+<template>
+  <text class="wd-icon" :class="props.customClass" :style="iconStyle">{{ glyph }}</text>
+</template>
+
+<style>
+.wd-icon{
+  font-size: 18px;
+  line-height: 1;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+</style>

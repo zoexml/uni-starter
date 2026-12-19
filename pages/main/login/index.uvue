@@ -1,0 +1,616 @@
+<script lang="ts" setup>
+import { useRouter } from '@/utils/router'
+import { useShare } from '@/composables/useShare'
+import { shallowRef, computed, onUnmounted } from 'vue'
+import { loginApi, sendVerifyCodeApi } from '@/apis/auth'
+import { useLoginRedirect } from '@/composables/useLoginRedirect'
+import { usePhoneAuth } from '@/composables/usePhoneAuth'
+import { useTracker, useTrackPageView } from '@/composables/useTracker'
+import { useUserStore } from '@/stores'
+import { ENABLE_PHONE_AUTH } from '@/common/constants'
+import { buildAgreementDetailRoute } from '@/utils/agreement'
+import { parsePhoneAuthEvent } from '@/utils/phone-auth'
+import type { PhoneAuthEventDetail } from '@/utils/phone-auth'
+
+const { track } = useTracker()
+useShare({ title: '登录注册' })
+useTrackPageView()
+
+const userStore = useUserStore()
+const router = useRouter()
+const { goAfterLogin } = useLoginRedirect()
+
+/**
+ * 手机号一键登录：走微信原生授权按钮（open-type="getPhoneNumber"），
+ * 拿到的 code 交给 usePhoneAuth 换 session —— 内部默认走 `@/apis/auth`，
+ * 未配置后端时由 mock adapter 接管，接后端后页面代码不用改。
+ */
+const {
+  loading: phoneAuthLoading,
+  handleSuccess: handlePhoneAuthSuccess,
+  handleFail: handlePhoneAuthFail,
+} = usePhoneAuth()
+
+/**
+ * 开发者工具不支持手机号快速验证组件，这里显式提示，
+ * 避免在小程序开发者工具里点了原生授权按钮"没反应"却不知道为什么。
+ */
+const isDevtools = (() => {
+  try {
+    return uni.getSystemInfoSync().platform === 'devtools'
+  } catch {
+    return false
+  }
+})()
+
+const phone = shallowRef('')
+const verifyCode = shallowRef('')
+const agreed = shallowRef(false)
+const loginLoading = shallowRef(false)
+const codeLoading = shallowRef(false)
+const countdown = shallowRef(0)
+
+let countdownTimer: ReturnType<typeof setInterval> | undefined
+
+const codeButtonText = computed(() => countdown.value > 0 ? `${countdown.value}s 后重发` : '获取验证码')
+const canSendCode = computed(() => /^1[3-9]\d{9}$/.test(phone.value) && countdown.value === 0 && !codeLoading.value)
+const codeButtonState = computed(() => {
+  if (countdown.value > 0) return 'counting'
+  return canSendCode.value ? 'active' : 'disabled'
+})
+
+const clearCountdown = () => {
+  if (!countdownTimer) return
+  clearInterval(countdownTimer)
+  countdownTimer = undefined
+}
+
+const startCountdown = (seconds = 60) => {
+  countdown.value = seconds
+  clearCountdown()
+  countdownTimer = setInterval(() => {
+    countdown.value -= 1
+    if (countdown.value <= 0) {
+      countdown.value = 0
+      clearCountdown()
+    }
+  }, 1000)
+}
+
+const ensureAgreement = () => {
+  if (agreed.value) return true
+  uni.showToast({ title: '请先阅读并同意用户协议和隐私政策', icon: 'none' })
+  return false
+}
+
+const handleSendCode = async () => {
+  // 发送验证码同样属于个人信息处理动作，未勾选时与登录按钮一样拦下
+  if (!ensureAgreement()) return
+
+  if (!canSendCode.value) {
+    uni.showToast({ title: '请输入正确的手机号', icon: 'none' })
+    return
+  }
+
+  try {
+    codeLoading.value = true
+    const result = await sendVerifyCodeApi(phone.value)
+    startCountdown(60)
+    // 只有 mock 会在响应里带回验证码；真实接口不返回时不要回填，避免清空用户已输入的内容
+    if (result.verifyCode) {
+      verifyCode.value = result.verifyCode
+      uni.showToast({ title: `验证码已发送，Mock 验证码：${result.verifyCode}`, icon: 'none' })
+    } else {
+      uni.showToast({ title: '验证码已发送', icon: 'none' })
+    }
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '验证码发送失败', icon: 'none' })
+  } finally {
+    codeLoading.value = false
+  }
+}
+
+const handlePhoneLogin = async () => {
+  if (!ensureAgreement()) return
+
+  try {
+    loginLoading.value = true
+    const session = await loginApi(phone.value, verifyCode.value)
+    userStore.setLoginSession(session)
+    track('user_login', { method: 'phone' })
+    uni.showToast({ title: '登录成功', icon: 'success' })
+    goAfterLogin()
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '登录失败', icon: 'none' })
+  } finally {
+    loginLoading.value = false
+  }
+}
+
+/** 微信原生授权按钮的回调：解析 detail 后交给 usePhoneAuth 完成登录与回跳 */
+const handleGetPhoneNumber = (event: unknown) => {
+  const result = parsePhoneAuthEvent((event as { detail?: PhoneAuthEventDetail })?.detail)
+
+  if (!result.ok) {
+    const failure = result as { ok: false, fail: { reason: string, message: string } }
+    handlePhoneAuthFail(failure.fail as any)
+    return
+  }
+
+  void handlePhoneAuthSuccess(result.payload)
+}
+
+/**
+ * 协议入口统一走本地协议详情页（富文本内容由内容层下发）：
+ * 小程序内打开、可返回，不用微信官方的 openPrivacyContract —— 那个页面由微信渲染，
+ * 会跳出小程序页面栈（表现上像外部浏览器），只适合在隐私授权弹窗里作为《隐私保护指引》入口。
+ */
+const openAgreement = (type: 'user' | 'privacy') => {
+  router.push(buildAgreementDetailRoute(type))
+}
+
+onUnmounted(clearCountdown)
+
+/** 无导航栏，顶部渐变需要自己让出状态栏（H5 端状态栏高度为 0，由 safe-area 兜底） */
+const statusBarTop = (() => {
+  try {
+    return uni.getSystemInfoSync().statusBarHeight || 0
+  } catch {
+    return 0
+  }
+})()
+</script>
+
+<template>
+  <view class="login-page" :style="{ '--login-status-bar': `${statusBarTop}px` }">
+    <view class="login-hero">
+      <view class="login-hero__deco login-hero__deco--left" />
+      <view class="login-hero__deco login-hero__deco--right" />
+
+      <view class="login-hero__brand">
+        <view class="login-hero__badge">
+          <image class="login-hero__logo" src="/static/images/logo.svg" mode="aspectFit" />
+        </view>
+        <text class="login-hero__brand-text">
+          uni-starter
+        </text>
+      </view>
+
+      <text class="login-hero__title">
+        欢迎回来
+      </text>
+      <text class="login-hero__desc">
+        手机号即可登录，未注册的手机号将自动创建账号
+      </text>
+    </view>
+
+    <view class="login-body">
+      <view class="login-card">
+        <text class="login-card__title">
+          验证码登录
+        </text>
+        <text class="login-card__subtitle">
+          未注册的手机号验证后将自动创建账号
+        </text>
+
+        <view class="login-field">
+          <view class="login-field__icon">
+            <wd-icon name="mobile" custom-style="font-size: 16px" />
+          </view>
+          <text class="login-field__prefix">
+            +86
+          </text>
+          <wd-input
+            v-model="phone"
+            compact
+            type="number"
+            :maxlength="11"
+            placeholder="请输入手机号"
+            placeholder-style="color: #9aa5a0"
+            clearable
+            custom-style="flex: 1; min-width: 0;"
+          />
+        </view>
+
+        <view class="login-field">
+          <view class="login-field__icon">
+            <wd-icon name="lock" custom-style="font-size: 16px" />
+          </view>
+          <wd-input
+            v-model="verifyCode"
+            compact
+            type="number"
+            :maxlength="6"
+            placeholder="请输入验证码"
+            placeholder-style="color: #9aa5a0"
+            clearable
+            custom-style="flex: 1; min-width: 0;"
+          >
+            <template #suffix>
+              <view
+                class="login-code"
+                :class="`login-code--${codeButtonState}`"
+                @click="handleSendCode"
+              >
+                <text>{{ codeButtonText }}</text>
+              </view>
+            </template>
+          </wd-input>
+        </view>
+
+        <view
+          class="login-submit"
+          hover-class="login-submit--hover"
+          :hover-stay-time="80"
+          @click="handlePhoneLogin"
+        >
+          <view v-if="loginLoading" class="login-submit__loading">
+            <wd-loading :size="18" color="#ffffff" />
+          </view>
+          <text class="login-submit__text">
+            {{ loginLoading ? '登录中…' : '登录 / 注册' }}
+          </text>
+        </view>
+
+        <!-- #ifdef MP-WEIXIN -->
+        <template v-if="ENABLE_PHONE_AUTH">
+          <view class="login-alt">
+            <view class="login-alt__line" />
+            <text class="login-alt__text">
+              其他登录方式
+            </text>
+            <view class="login-alt__line" />
+          </view>
+
+          <!--
+          微信原生授权按钮：用户点一下即授权，比"手机号+验证码"少两步。
+          open-type 按钮的点击拦不住，所以未勾选协议时渲染普通按钮给出提示。
+        -->
+          <button
+            v-if="agreed"
+            class="login-phone-auth"
+            open-type="getPhoneNumber"
+            :disabled="phoneAuthLoading"
+            @getphonenumber="handleGetPhoneNumber"
+          >
+            <wd-loading v-if="phoneAuthLoading" :size="16" color="#07c160" />
+            <wd-icon v-else name="mobile" custom-style="font-size: 16px; color: #07c160;" />
+            <text class="login-phone-auth__text">
+              手机号一键登录
+            </text>
+          </button>
+          <view
+            v-else
+            class="login-phone-auth"
+            hover-class="login-phone-auth--hover"
+            :hover-stay-time="80"
+            @click="ensureAgreement()"
+          >
+            <wd-icon name="mobile" custom-style="font-size: 16px; color: #07c160;" />
+            <text class="login-phone-auth__text">
+              手机号一键登录
+            </text>
+          </view>
+          <text v-if="isDevtools" class="login-phone-auth__hint">
+            开发者工具不支持手机号授权，请用真机调试测试
+          </text>
+        </template>
+        <!-- #endif -->
+
+        <view class="login-agreement">
+          <wd-checkbox v-model="agreed" custom-class="login-agreement__check" />
+          <view class="login-agreement__text" @click="agreed = !agreed">
+            <text class="login-agreement__plain">
+              我已阅读并同意
+            </text>
+            <text class="login-agreement__link" @click.stop="openAgreement('user')">
+              《用户协议》
+            </text>
+            <text class="login-agreement__plain">
+              和
+            </text>
+            <text class="login-agreement__link" @click.stop="openAgreement('privacy')">
+              《隐私政策》
+            </text>
+          </view>
+        </view>
+      </view>
+
+      <view class="login-safe">
+        <wd-icon name="safe" custom-style="font-size: 12px" />
+        <text class="login-safe__text">
+          全站 HTTPS 加密传输，不会存储你的明文密码
+        </text>
+      </view>
+    </view>
+    <PrivacyPopup />
+  </view>
+</template>
+
+<style>
+.login-page{
+  display: flex;
+  flex-direction: column;
+  min-height: 600px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.login-hero{
+  position: relative;
+  flex-shrink: 0;
+  padding: calc(var(--login-status-bar, 0px) + env(safe-area-inset-top, 0px) + 24px) 24px 66px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, var(--wot-primary-6) 0%, var(--wot-primary-5) 100%);
+  border-radius: 0 0 24px 24px;
+}
+.login-hero__deco{
+  position: absolute;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  flex-shrink: 1;
+}
+.login-hero__deco--left{
+  top: -48px;
+  left: -36px;
+  width: 140px;
+  height: 140px;
+  flex-shrink: 1;
+}
+.login-hero__deco--right{
+  right: -32px;
+  bottom: -20px;
+  width: 110px;
+  height: 110px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 1;
+}
+.login-hero__brand{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 1;
+}
+.login-hero__brand-text{
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.5px;
+  flex-shrink: 1;
+}
+.login-hero__badge{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 0.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 12px;
+  flex-shrink: 1;
+}
+.login-hero__logo{
+  width: 28px;
+  height: 28px;
+  flex-shrink: 1;
+}
+.login-hero__title{
+  margin-top: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+  letter-spacing: 1px;
+  flex-shrink: 1;
+}
+.login-hero__desc{
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+  flex-shrink: 1;
+}
+.login-body{
+  position: relative;
+  flex: 1;
+  padding: 0 16px calc(28px + env(safe-area-inset-bottom));
+  margin-top: -44px;
+}
+.login-card{
+  padding: 22px 16px 18px;
+  background: var(--app-color-surface);
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(23, 33, 29, 0.08);
+  flex-shrink: 1;
+}
+.login-card__title{
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.login-card__subtitle{
+  margin-top: 5px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.login-field{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 48px;
+  padding: 0 12px;
+  margin-bottom: 12px;
+  background: var(--app-color-surface-muted);
+  border: 0.5px solid transparent;
+  border-radius: 9px;
+  flex-shrink: 1;
+}
+.login-field__icon{
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  color: var(--app-color-text-tertiary);
+}
+.login-field__prefix{
+  flex-shrink: 0;
+  padding-right: 8px;
+  margin-right: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  border-right: 0.5px solid var(--app-color-border);
+}
+.login-code{
+  flex-shrink: 0;
+  padding: 6px 0 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--wot-primary-6);
+}
+.login-code--counting{
+  font-weight: 400;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.login-code--disabled{
+  font-weight: 400;
+  color: var(--app-color-text-disabled);
+  flex-shrink: 1;
+}
+.login-submit{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  margin-top: 22px;
+  background: linear-gradient(135deg, var(--wot-primary-5) 0%, var(--wot-primary-6) 100%);
+  border-radius: 499.5px;
+  box-shadow: 0 8px 16px rgba(0, 85, 254, 0.22);
+  flex-shrink: 1;
+}
+.login-submit--hover{
+  opacity: 0.88;
+  flex-shrink: 1;
+}
+.login-submit__loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: 6px;
+  flex-shrink: 1;
+}
+.login-submit__text{
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  letter-spacing: 1px;
+  flex-shrink: 1;
+}
+.login-alt{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 20px 0 14px;
+  flex-shrink: 1;
+}
+.login-alt__line{
+  flex: 1;
+  height: 0.5px;
+  background: var(--app-color-border);
+}
+.login-alt__text{
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.login-phone-auth{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--app-color-text-regular);
+  background: #fff;
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 499.5px;
+  flex-shrink: 1;
+}
+.login-phone-auth--hover{
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.login-phone-auth__text{
+  margin-left: 6px;
+  flex-shrink: 1;
+}
+.login-phone-auth__hint{
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--app-color-text-placeholder);
+  text-align: center;
+  flex-shrink: 1;
+}
+.login-agreement{
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  margin-top: 18px;
+  flex-shrink: 1;
+}
+.login-agreement__text{
+  flex: 1;
+  margin-left: 4px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--app-color-text-secondary);
+}
+.login-agreement__plain{
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.login-agreement__link{
+  color: var(--wot-primary-6);
+  flex-shrink: 1;
+}
+.login-safe{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.login-safe__text{
+  margin-left: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.login-agreement__check{
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+</style>

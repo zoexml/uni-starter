@@ -1,0 +1,52 @@
+<script lang="ts" setup>import { onMounted } from 'vue'
+const props = defineProps<{
+  showScrollbar?: boolean
+  autoCleanListWhenReload?: boolean
+}>()
+
+const emit = defineEmits<{
+  query: []
+  complete: []
+}>()
+
+onMounted(() => {
+  emit('query')
+})
+
+const handleReachBottom = () => {
+  emit('complete')
+}
+</script>
+
+<template>
+  <view class="z-paging">
+    <view class="z-paging__top">
+      <slot name="top" />
+    </view>
+    <scroll-view class="z-paging__scroll" :show-scrollbar="showScrollbar" @scrolltolower="handleReachBottom">
+      <view class="z-paging__body">
+        <slot />
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<style>
+.z-paging{
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+}
+.z-paging__scroll{
+  flex: 1;
+  height: 0;
+}
+.z-paging__top{
+  flex-shrink: 0;
+}
+.z-paging__body{
+  flex: 1;
+}
+</style>

@@ -1,0 +1,160 @@
+<script setup lang="ts">interface Props {
+  cancelText?: string
+  closeOnOverlay?: boolean
+  confirmText?: string
+  message?: string
+  modelValue: boolean
+  showCancel?: boolean
+  title?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  cancelText: '取消',
+  closeOnOverlay: true,
+  confirmText: '确定',
+  message: '',
+  showCancel: true,
+  title: '提示',
+})
+
+const emit = defineEmits<{
+  'cancel': []
+  'close': []
+  'confirm': []
+  'update:modelValue': [value: boolean]
+}>()
+
+const closeDialog = () => {
+  emit('update:modelValue', false)
+  emit('close')
+}
+
+const handleOverlayClick = () => {
+  if (!props.closeOnOverlay) return
+  closeDialog()
+}
+
+const handleCancel = () => {
+  emit('cancel')
+  closeDialog()
+}
+
+const handleConfirm = () => {
+  emit('confirm')
+  closeDialog()
+}
+</script>
+
+<template>
+  <view v-if="modelValue" class="e-confirm-dialog">
+    <view class="e-confirm-dialog__overlay" @click="handleOverlayClick" />
+    <view class="e-confirm-dialog__panel">
+      <view class="e-confirm-dialog__header">
+        <slot name="title">
+          <text class="e-confirm-dialog__title">
+            {{ title }}
+          </text>
+        </slot>
+      </view>
+
+      <view class="e-confirm-dialog__body">
+        <slot>
+          <text class="e-confirm-dialog__message">
+            {{ message }}
+          </text>
+        </slot>
+      </view>
+
+      <view class="e-confirm-dialog__footer">
+        <view v-if="showCancel" class="e-confirm-dialog__button e-confirm-dialog__button--cancel" @click="handleCancel">
+          <text>{{ cancelText }}</text>
+        </view>
+        <view class="e-confirm-dialog__button e-confirm-dialog__button--confirm" @click="handleConfirm">
+          <text>{{ confirmText }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.e-confirm-dialog{
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+  flex-shrink: 1;
+}
+.e-confirm-dialog__overlay{
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--app-color-overlay);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__panel{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 310px;
+  overflow: hidden;
+  background: var(--app-color-surface);
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__header{
+  padding: 18px 16px 0;
+  text-align: center;
+  flex-shrink: 1;
+}
+.e-confirm-dialog__title{
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__body{
+  padding: 12px 20px 18px;
+  text-align: center;
+  flex-shrink: 1;
+}
+.e-confirm-dialog__message{
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__footer{
+  display: flex;
+  flex-direction: row;
+  border-top: 0.5px solid var(--app-color-border);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__button{
+  flex: 1;
+  height: 48px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 48px;
+  color: var(--app-color-text);
+  background: var(--app-color-surface);
+  border: 0;
+  border-radius: 0;
+}
+.e-confirm-dialog__button--cancel{
+  color: var(--app-color-text-secondary);
+  border-right: 0.5px solid var(--app-color-border);
+  flex-shrink: 1;
+}
+.e-confirm-dialog__button--confirm{
+  font-weight: 600;
+  color: var(--wot-primary-6);
+  flex-shrink: 1;
+}
+</style>

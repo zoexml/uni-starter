@@ -1,0 +1,66 @@
+<script lang="ts" setup>const props = withDefaults(defineProps<{
+  modelValue?: string
+  label?: string
+  placeholder?: string
+  maxlength?: number
+  showWordLimit?: boolean
+  customStyle?: string
+}>(), {
+  modelValue: '',
+  label: '',
+  placeholder: '',
+  maxlength: 140,
+  showWordLimit: false,
+  customStyle: '',
+})
+
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const handleInput = (event: any) => {
+  emit('update:modelValue', event.detail.value)
+}
+</script>
+
+<template>
+  <view class="wd-textarea" :class="props.customStyle">
+    <text v-if="props.label" class="wd-textarea__label">{{ props.label }}</text>
+    <textarea
+      class="wd-textarea__field"
+      :value="props.modelValue"
+      :placeholder="props.placeholder"
+      :maxlength="props.maxlength"
+      @input="handleInput"
+    />
+    <text v-if="props.showWordLimit" class="wd-textarea__count">{{ String(props.modelValue ?? '').length }}/{{ props.maxlength }}</text>
+  </view>
+</template>
+
+<style>
+.wd-textarea{
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--app-color-border, #e7ece9);
+  flex-shrink: 1;
+}
+.wd-textarea__label{
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+.wd-textarea__field{
+  width: 100%;
+  height: 72px;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+.wd-textarea__count{
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+</style>

@@ -1,0 +1,139 @@
+<script lang="ts" setup>import { shallowRef } from 'vue'
+const props = withDefaults(defineProps<{
+  modelValue?: boolean
+  imgSrc?: string
+  aspectRatio?: string
+  fileType?: string
+  quality?: number
+  exportScale?: number
+}>(), {
+  modelValue: false,
+  imgSrc: '',
+  aspectRatio: '1:1',
+  fileType: 'jpg',
+  quality: 0.9,
+  exportScale: 1,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  'confirm': [result: { tempFilePath: string, width: number, height: number }]
+}>()
+
+const width = shallowRef(0)
+const height = shallowRef(0)
+
+const resetImg = () => {
+  width.value = 0
+  height.value = 0
+}
+
+const setRotate = (_angle: number) => {
+  // 简版裁剪器不支持旋转，保留接口兼容
+}
+
+const handleCancel = () => {
+  emit('update:modelValue', false)
+}
+
+const handleConfirm = async () => {
+  if (!props.imgSrc) return
+  let imageWidth = 0
+  let imageHeight = 0
+  try {
+    const info = await uni.getImageInfo({ src: props.imgSrc })
+    imageWidth = info.width
+    imageHeight = info.height
+  } catch {
+    // 获取图片尺寸失败时仍允许继续
+  }
+  emit('update:modelValue', false)
+  emit('confirm', { tempFilePath: props.imgSrc, width: imageWidth, height: imageHeight })
+}
+
+defineExpose({ resetImg, setRotate })
+</script>
+
+<template>
+  <view v-if="props.modelValue" class="wd-img-cropper">
+    <view class="wd-img-cropper__overlay" />
+    <view class="wd-img-cropper__panel">
+      <text class="wd-img-cropper__title">裁剪预览</text>
+      <view class="wd-img-cropper__stage">
+        <image class="wd-img-cropper__image" :src="props.imgSrc" mode="aspectFit" />
+      </view>
+      <view class="wd-img-cropper__actions">
+        <view class="wd-img-cropper__button" @click="handleCancel"><text>取消</text></view>
+        <view class="wd-img-cropper__button wd-img-cropper__button--confirm" @click="handleConfirm"><text>确认</text></view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.wd-img-cropper{
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+  flex-shrink: 1;
+}
+.wd-img-cropper__overlay{
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  flex-shrink: 1;
+}
+.wd-img-cropper__panel{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  padding: 16px;
+  background-color: #ffffff;
+  border-radius: 10px;
+  transform: translate(-50%, -50%);
+  flex-shrink: 1;
+}
+.wd-img-cropper__title{
+  margin-bottom: 12px;
+  font-size: 16px;
+  text-align: center;
+  flex-shrink: 1;
+}
+.wd-img-cropper__stage{
+  width: 100%;
+  height: 260px;
+  background-color: #f2f4f3;
+  flex-shrink: 1;
+}
+.wd-img-cropper__image{
+  width: 100%;
+  height: 100%;
+  flex-shrink: 1;
+}
+.wd-img-cropper__actions{
+  display: flex;
+  flex-direction: row;
+  margin-top: 12px;
+  flex-shrink: 1;
+}
+.wd-img-cropper__button{
+  flex: 1;
+  height: 38px;
+  margin: 0 4px;
+  font-size: 14px;
+  line-height: 38px;
+  border-radius: 6px;
+}
+.wd-img-cropper__button--confirm{
+  color: #ffffff;
+  background-color: var(--wot-primary-6, #0055fe);
+  flex-shrink: 1;
+}
+</style>

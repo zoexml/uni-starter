@@ -1,0 +1,201 @@
+{
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "uni-starter",
+    "navigationStyle": "custom",
+    "backgroundColor": "#f6f8f7"
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^wd-(.*)": "@/components/wd-$1/wd-$1.uvue",
+      "^Navbar$": "@/components/Navbar/index.uvue",
+      "^Loading$": "@/components/Loading/index.uvue",
+      "^InformationCard$": "@/components/InformationCard/index.uvue",
+      "^GoodsCard$": "@/components/GoodsCard/index.uvue",
+      "^ExpandableText$": "@/components/ExpandableText/index.uvue",
+      "^ConfirmDialog$": "@/components/ConfirmDialog/index.uvue",
+      "^ActionSheet$": "@/components/ActionSheet/index.uvue",
+      "^OptionPicker$": "@/components/OptionPicker/index.uvue",
+      "^DatePicker$": "@/components/DatePicker/index.uvue",
+      "^AuthPhone$": "@/components/AuthPhone/index.uvue",
+      "^PrivacyPopup$": "@/components/PrivacyPopup/index.uvue",
+      "^FloatingService$": "@/components/FloatingService/index.uvue"
+    }
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#0055FE",
+    "backgroundColor": "#F8F8F8",
+    "borderStyle": "black",
+    "height": "50px",
+    "fontSize": "10px",
+    "iconWidth": "24px",
+    "spacing": "3px",
+    "list": [
+      {
+        "pagePath": "pages/main/index/index",
+        "text": "首页",
+        "iconPath": "static/tabs/home-default.png",
+        "selectedIconPath": "static/tabs/home-active.png"
+      },
+      {
+        "pagePath": "pages/main/discover/index",
+        "text": "发现"
+      },
+      {
+        "pagePath": "pages/main/message/index",
+        "text": "消息"
+      },
+      {
+        "pagePath": "pages/main/my/index",
+        "text": "我的",
+        "iconPath": "static/tabs/my-default.png",
+        "selectedIconPath": "static/tabs/my-active.png"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "path": "pages/main/index/index",
+      "style": {
+        "navigationBarTitleText": "首页"
+      }
+    },
+    {
+      "path": "pages/main/discover/index",
+      "style": {
+        "navigationBarTitleText": "发现"
+      }
+    },
+    {
+      "path": "pages/main/login/index",
+      "style": {
+        "navigationBarTitleText": "登录注册"
+      }
+    },
+    {
+      "path": "pages/main/message/index",
+      "style": {
+        "navigationBarTitleText": "消息"
+      }
+    },
+    {
+      "path": "pages/main/my/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "pages/business",
+      "pages": [
+        {
+          "path": "about/index",
+          "style": {
+            "navigationBarTitleText": "关于我们"
+          }
+        },
+        {
+          "path": "agreement/detail",
+          "style": {
+            "navigationBarTitleText": "协议详情"
+          }
+        },
+        {
+          "path": "favorites/index",
+          "style": {
+            "navigationBarTitleText": "我的收藏"
+          }
+        },
+        {
+          "path": "search/index",
+          "style": {
+            "navigationBarTitleText": "搜索"
+          }
+        },
+        {
+          "path": "service/index",
+          "style": {
+            "navigationBarTitleText": "客服会话"
+          }
+        },
+        {
+          "path": "settings/index",
+          "style": {
+            "navigationBarTitleText": "设置"
+          }
+        },
+        {
+          "path": "webview/index",
+          "style": {
+            "navigationBarTitleText": "网页容器",
+            "navigationBarTextStyle": "black",
+            "navigationBarBackgroundColor": "#ffffff",
+            "navigationStyle": "default"
+          }
+        }
+      ]
+    },
+    {
+      "root": "pages/example",
+      "pages": [
+        {
+          "path": "index",
+          "style": {
+            "navigationBarTitleText": "示例中心"
+          }
+        },
+        {
+          "path": "avatar/index",
+          "style": {
+            "navigationBarTitleText": "头像上传"
+          }
+        },
+        {
+          "path": "bridge/index",
+          "style": {
+            "navigationBarTitleText": "桥接示例"
+          }
+        },
+        {
+          "path": "demo/index",
+          "style": {
+            "navigationBarTitleText": "组件示例"
+          }
+        },
+        {
+          "path": "form/index",
+          "style": {
+            "navigationBarTitleText": "表单示例"
+          }
+        },
+        {
+          "path": "loading/index",
+          "style": {
+            "navigationBarTitleText": "请求 loading 示例"
+          }
+        },
+        {
+          "path": "privacy/index",
+          "style": {
+            "navigationBarTitleText": "隐私协议示例"
+          }
+        },
+        {
+          "path": "tracker/index",
+          "style": {
+            "navigationBarTitleText": "埋点示例"
+          }
+        },
+        {
+          "path": "upload/index",
+          "style": {
+            "navigationBarTitleText": "上传示例"
+          }
+        }
+      ]
+    }
+  ]
+}

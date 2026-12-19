@@ -1,0 +1,44 @@
+<script lang="ts" setup>const props = defineProps<{
+  title?: string
+  value?: string
+  clickable?: boolean
+  customClass?: string
+}>()
+const emit = defineEmits<{ click: [event: any] }>()
+</script>
+
+<template>
+  <view class="wd-cell" :class="props.customClass" @click="emit('click', $event)">
+    <text class="wd-cell__title">{{ props.title }}</text>
+    <text v-if="props.value" class="wd-cell__value">{{ props.value }}</text>
+    <text class="wd-cell__arrow">›</text>
+  </view>
+</template>
+
+<style>
+.wd-cell{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  background-color: #ffffff;
+  flex-shrink: 1;
+}
+.wd-cell__title{
+  flex: 1;
+  font-size: 15px;
+  color: var(--app-color-text, #1f2523);
+}
+.wd-cell__value{
+  margin-right: 6px;
+  font-size: 13px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+.wd-cell__arrow{
+  font-size: 18px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+</style>

@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { useShare } from '@/composables/useShare'
+import { useTrackPageView } from '@/composables/useTracker'
+
+useShare({ title: '发现' })
+useTrackPageView()
+</script>
+
+<template>
+  <z-paging>
+    <template #top>
+      <Navbar title="发现" :left-arrow="false" />
+    </template>
+
+    <view class="placeholder-page">
+      <view class="placeholder-card">
+        <view class="placeholder-title"><text>
+          发现
+        </text></view>
+        <view class="placeholder-desc"><text>
+          这里是发现页模板入口，可承载活动、推荐内容和运营位。
+        </text></view>
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.placeholder-page{
+  min-height: 600px;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--app-tabbar-height) + env(safe-area-inset-bottom));
+  background: #f6f8f7;
+  flex-shrink: 1;
+}
+.placeholder-card{
+  padding: 18px 16px;
+  background: #fff;
+  border: 0.5px solid #edf1ef;
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.placeholder-title{
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #17211d;
+  flex-shrink: 1;
+}
+.placeholder-desc{
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #66736e;
+  flex-shrink: 1;
+}
+</style>

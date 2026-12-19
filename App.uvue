@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { useGlobalErrorHandling } from '@/composables/useGlobalErrorHandling'
+import { usePrivacy } from '@/composables/usePrivacy'
+import { useTheme } from '@/composables/useTheme'
+import { useTracker } from '@/composables/useTracker'
+import { forceCloseLoading } from '@/utils/loading'
+import { checkMiniProgramUpdate } from '@/utils/checkUpdate'
+
+useGlobalErrorHandling()
+
+const { initializeTheme } = useTheme()
+const { initialize: initializeTracker, flush } = useTracker()
+const { initialize: initializePrivacy } = usePrivacy()
+
+onLaunch(() => {
+  initializeTheme()
+  initializeTracker()
+  initializePrivacy()
+
+  // #ifdef MP-WEIXIN
+  checkMiniProgramUpdate()
+  // #endif
+})
+
+onAppShow(() => {
+  initializeTheme()
+})
+
+onAppHide(() => {
+  flush()
+  forceCloseLoading()
+})
+</script>
+
+<style>
+page {
+  --wot-primary-5: #3377fe;
+  --wot-primary-6: #0055fe;
+  --wot-primary-7: #0044cb;
+  --app-primary-soft: rgba(0, 85, 254, 0.1);
+  --app-color-text: #17211d;
+  --app-color-text-regular: #3f4b46;
+  --app-color-text-secondary: #66736e;
+  --app-color-text-tertiary: #8a9691;
+  --app-color-text-placeholder: #9aa5a0;
+  --app-color-text-disabled: #b8c0bc;
+  --app-color-border: #edf1ef;
+  --app-color-surface: #ffffff;
+  --app-color-surface-muted: #f6f8f7;
+  --app-color-overlay: rgba(0, 0, 0, 0.45);
+  --app-color-danger: #cf3d32;
+  --app-tabbar-height: 50px;
+  box-sizing: border-box;
+  font-size: 14px;
+  background-color: var(--app-color-surface-muted);
+}
+.ellipsis{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+.ellipsis-2{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+.ellipsis-3{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+</style>

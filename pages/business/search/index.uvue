@@ -1,0 +1,275 @@
+<script lang="ts" setup>
+import { useShare } from '@/composables/useShare'
+import { shallowRef, computed } from 'vue'
+import type { ArticleItem } from '@/types/content'
+import { usePagination } from '@/composables/usePagination'
+import { fetchArticlePageApi } from '@/apis/content'
+import { useTrackPageView } from '@/composables/useTracker'
+
+useShare({ title: '搜索' })
+useTrackPageView()
+
+const HISTORY_KEY = 'search-history'
+const HISTORY_MAX = 10
+/** 热门搜索词，实际项目可改为接口下发 */
+const HOT_KEYWORDS = ['材料准备', '常见问题', '新手指南', '费用说明']
+
+const keyword = shallowRef('')
+const searched = shallowRef(false)
+const history = shallowRef<string[]>([])
+
+/**
+ * 搜索结果同样走 usePagination：keyword 变化后 reload() 重新从第一页拉取，
+ * 触底用 send(page + 1) 追加下一页。
+ */
+const { data, loading, page, isLastPage, send, reload } = usePagination(
+  (currentPage, currentPageSize) =>
+    fetchArticlePageApi({ page: currentPage, pageSize: currentPageSize, keyword: keyword.value }),
+  {
+    initialPage: 1,
+    initialPageSize: 5,
+    data: response => response.list,
+    total: response => response.total,
+  },
+)
+
+// InformationCard 只要求部分字段，ArticleItem 是它的超集，直接传入即可
+const list = computed(() => data.value as ArticleItem[])
+
+const readHistory = () => {
+  try {
+    const stored = uni.getStorageSync(HISTORY_KEY)
+    history.value = Array.isArray(stored) ? stored : []
+  } catch {
+    history.value = []
+  }
+}
+
+const writeHistory = (next: string[]) => {
+  history.value = next
+  try {
+    uni.setStorageSync(HISTORY_KEY, next)
+  } catch {
+    // 存储失败不影响搜索本身
+  }
+}
+
+const pushHistory = (value: string) => {
+  const next = [value, ...history.value.filter(item => item !== value)].slice(0, HISTORY_MAX)
+  writeHistory(next)
+}
+
+/** 执行搜索：先更新 keyword，再 reload 让分页回到第一页 */
+const runSearch = async (value: string) => {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    uni.showToast({ title: '请输入搜索关键词', icon: 'none' })
+    return
+  }
+
+  keyword.value = trimmed
+  pushHistory(trimmed)
+  searched.value = true
+  await reload()
+}
+
+/** z-paging 触底加载下一页 */
+const handleLoadMore = () => {
+  if (loading.value || isLastPage.value) return
+  void send(page.value + 1)
+}
+
+const handleSearch = () => {
+  runSearch(keyword.value)
+}
+
+const handleTapKeyword = (value: string) => {
+  runSearch(value)
+}
+
+const handleClearHistory = () => {
+  uni.showModal({
+    title: '清空搜索历史',
+    content: '确认清空全部搜索历史？',
+    success: ({ confirm }) => {
+      if (confirm) writeHistory([])
+    },
+  })
+}
+
+const handleArticleClick = (item: { title: string }) => {
+  uni.showToast({ title: `打开：${item.title}`, icon: 'none' })
+}
+
+onLoad(readHistory)
+</script>
+
+<template>
+  <z-paging
+    :show-scrollbar="false"
+    :auto-clean-list-when-reload="false"
+    @complete="handleLoadMore"
+  >
+    <template #top>
+      <Navbar title="搜索" />
+      <view class="search-page__bar">
+        <wd-search v-model="keyword" placeholder="搜索资讯或关键词" hide-cancel @search="handleSearch" @clear="searched = false" />
+      </view>
+    </template>
+
+    <view class="search-page">
+      <view v-if="loading && !list.length" class="search-page__loading">
+        <Loading />
+      </view>
+
+      <template v-else-if="searched">
+        <wd-empty v-if="!list.length" tip="没有找到相关内容" />
+
+        <view v-else class="search-page__list">
+          <InformationCard
+            v-for="item in list"
+            :key="item.id"
+            :item="item"
+            custom-class="search-page__card"
+            @click="handleArticleClick"
+          />
+
+          <view class="search-page__footer">
+            <text v-if="loading" class="search-page__tip">
+              加载中...
+            </text>
+            <text v-else-if="isLastPage" class="search-page__tip">
+              没有更多了
+            </text>
+          </view>
+        </view>
+      </template>
+
+      <template v-else>
+        <view v-if="history.length" class="search-page__section">
+          <view class="search-page__section-head">
+            <text class="search-page__section-title">
+              搜索历史
+            </text>
+            <text class="search-page__section-action" @click="handleClearHistory">
+              清空
+            </text>
+          </view>
+          <view class="search-page__tags">
+            <view
+              v-for="item in history"
+              :key="item"
+              class="search-page__tag"
+              @click="handleTapKeyword(item)"
+            >
+              <text>{{ item }}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="search-page__section search-page__section--spaced">
+          <view class="search-page__section-head">
+            <text class="search-page__section-title">
+              热门搜索
+            </text>
+          </view>
+          <view class="search-page__tags">
+            <view
+              v-for="item in HOT_KEYWORDS"
+              :key="item"
+              class="search-page__tag"
+              @click="handleTapKeyword(item)"
+            >
+              <text>{{ item }}</text>
+            </view>
+          </view>
+        </view>
+      </template>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.search-page{
+  min-height: 600px;
+  padding: 16px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.search-page__bar{
+  padding: 0 16px 10px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.search-page__loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  flex-shrink: 1;
+}
+.search-page__section{
+  margin-top: 20px;
+  flex-shrink: 1;
+}
+.search-page__section-head{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  flex-shrink: 1;
+}
+.search-page__section-title{
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.search-page__section-action{
+  padding: 4px 0 4px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.search-page__tags{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-shrink: 1;
+}
+.search-page__tag{
+  margin-right: 10px;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--app-color-text-regular);
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 499.5px;
+  flex-shrink: 1;
+}
+.search-page__footer{
+  padding: 4px 0 8px;
+  text-align: center;
+  flex-shrink: 1;
+}
+.search-page__tip{
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.search-page__section--spaced{
+  margin-top: 20px;
+  flex-shrink: 1;
+}
+.search-page__card{
+  margin-bottom: 10px;
+  flex-shrink: 1;
+}
+</style>

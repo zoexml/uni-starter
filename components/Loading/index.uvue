@@ -1,0 +1,25 @@
+<script setup lang="ts">
+//
+</script>
+
+<template>
+  <view class="loading">
+    <text class="loading__text">加载中···</text>
+  </view>
+</template>
+
+<style>
+.loading{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 1;
+}
+.loading__text{
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-color-text-tertiary, #8a9691);
+  flex-shrink: 1;
+}
+</style>

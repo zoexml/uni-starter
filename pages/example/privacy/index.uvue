@@ -1,0 +1,267 @@
+<script lang="ts" setup>
+import { useShare } from '@/composables/useShare'
+import { shallowRef, computed } from 'vue'
+import { usePrivacy } from '@/composables/usePrivacy'
+import { useTrackPageView } from '@/composables/useTracker'
+
+useShare({ title: '隐私协议示例' })
+useTrackPageView()
+
+const {
+  supported,
+  visible,
+  needAuthorization,
+  privacyContractName,
+  lastReferrer,
+  refreshPrivacyState,
+  requirePrivacyAuthorize,
+  openPrivacyContract,
+  showDialog,
+} = usePrivacy()
+
+const refreshing = shallowRef(false)
+
+/** 状态文案：非微信端不涉及隐私授权，直接说明即可 */
+const supportText = computed(() => (supported.value ? '微信小程序' : '当前平台无需隐私授权'))
+const authorizationText = computed(() => (needAuthorization.value ? '需要授权' : '无需授权 / 已同意'))
+const contractText = computed(() => privacyContractName.value || '未取到（后台未声明收集类型时为空）')
+const referrerText = computed(() => lastReferrer.value || '—')
+
+const handleRefresh = async () => {
+  refreshing.value = true
+  try {
+    await refreshPrivacyState()
+    uni.showToast({ title: '已刷新', icon: 'success' })
+  } finally {
+    refreshing.value = false
+  }
+}
+
+/** 主动预检：业务在调用隐私接口前先确认，返回 false 时应当中断后续操作 */
+const handleRequireAuthorize = async () => {
+  const authorized = await requirePrivacyAuthorize()
+  uni.showToast({
+    title: authorized ? '已获得隐私授权' : '用户未同意隐私授权',
+    icon: 'none',
+  })
+}
+
+/** 非微信端用预览按钮查看弹窗 UI 与交互 */
+const handlePreview = () => {
+  if (supported.value) {
+    uni.showToast({ title: '微信端由隐私接口触发，无需手动预览', icon: 'none' })
+    return
+  }
+
+  showDialog('preview')
+}
+</script>
+
+<template>
+  <z-paging :show-scrollbar="false">
+    <template #top>
+      <Navbar title="隐私协议示例" />
+    </template>
+
+    <view class="privacy-page">
+      <view class="privacy-card">
+        <view class="privacy-card__title"><text>
+          usePrivacy
+        </text></view>
+        <view class="privacy-card__desc"><text>
+          按微信官方《小程序隐私协议开发指南》实现：隐私接口被调用时由
+          onNeedPrivacyAuthorization 拉起全局弹窗，用户同意后原接口才会继续执行。
+          非微信端全部降级为「视为已授权」，业务代码不需要写平台判断。
+        </text></view>
+        <view class="privacy-card__meta"><text>
+          ⚠️ 开关 manifest.config.ts 的 mp-weixin.__usePrivacyCheck__ 当前为关闭（false）：
+          关闭时微信不在运行时拦截隐私接口，这里的预检与弹窗都不会被触发。
+          开启前请先在公众平台声明收集类型，否则 chooseImage 等接口会直接 fail
+        </text></view>
+      </view>
+
+      <view class="privacy-section">
+        <view class="privacy-section__title"><text>
+          当前状态
+        </text></view>
+        <view class="privacy-row">
+          <text class="privacy-row__label">
+            运行平台
+          </text>
+          <text class="privacy-row__value">
+            {{ supportText }}
+          </text>
+        </view>
+        <view class="privacy-row privacy-row--bordered">
+          <text class="privacy-row__label">
+            授权状态
+          </text>
+          <text class="privacy-row__value">
+            {{ authorizationText }}
+          </text>
+        </view>
+        <view class="privacy-row privacy-row--bordered">
+          <text class="privacy-row__label">
+            隐私协议名
+          </text>
+          <text class="privacy-row__value">
+            {{ contractText }}
+          </text>
+        </view>
+        <view class="privacy-row privacy-row--bordered">
+          <text class="privacy-row__label">
+            最近触发来源
+          </text>
+          <text class="privacy-row__value">
+            {{ referrerText }}
+          </text>
+        </view>
+        <view class="privacy-row privacy-row--bordered">
+          <text class="privacy-row__label">
+            弹窗是否显示
+          </text>
+          <text class="privacy-row__value">
+            {{ visible ? '显示中' : '未显示' }}
+          </text>
+        </view>
+      </view>
+
+      <view class="privacy-actions">
+        <wd-button block :loading="refreshing" @click="handleRefresh"><text>
+          刷新状态
+        </text></wd-button>
+        <wd-button custom-class="privacy-actions__item" block type="primary" @click="handleRequireAuthorize"><text>
+          主动预检 requirePrivacyAuthorize
+        </text></wd-button>
+        <wd-button custom-class="privacy-actions__item" plain block @click="openPrivacyContract"><text>
+          打开微信官方《隐私保护指引》
+        </text></wd-button>
+        <wd-button custom-class="privacy-actions__item" plain block @click="handlePreview"><text>
+          预览隐私弹窗（非微信端）
+        </text></wd-button>
+      </view>
+
+      <view class="privacy-section">
+        <view class="privacy-section__title"><text>
+          生效条件
+        </text></view>
+        <view class="privacy-section__desc"><text>
+          1. manifest.json 中开启 mp-weixin.__usePrivacyCheck__；
+          2. 微信公众平台「设置 - 服务内容声明 - 用户隐私保护指引」中声明实际收集的信息类型，
+          未声明时 getPrivacySetting 返回 needAuthorization 为 false，弹窗不会出现；
+          3. 用真机（基础库 2.32.3+）验证：清掉小程序缓存后再次进入，触发手机号授权等隐私接口即可看到弹窗。
+        </text></view>
+      </view>
+
+      <view class="privacy-section">
+        <view class="privacy-section__title"><text>
+          业务侧怎么用
+        </text></view>
+        <view class="privacy-section__desc"><text>
+          被动触发无需改代码：隐私接口被调用时，微信回调 onNeedPrivacyAuthorization，
+          由全局挂载的 PrivacyPopup 接管。
+          需要「先同意再执行」的场景（如手机号授权、选图）可在动作前 await requirePrivacyAuthorize()，
+          返回 false 时中断即可 —— 注意它会主动拉起弹窗，所以只在开关开启时才加。
+        </text></view>
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.privacy-page{
+  min-height: 600px;
+  padding: 16px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.privacy-card{
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.privacy-card__title{
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.privacy-card__desc{
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.privacy-card__meta{
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.privacy-section{
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.privacy-section__title{
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.privacy-section__desc{
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.privacy-row{
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 0;
+  flex-shrink: 1;
+}
+.privacy-row--bordered{
+  border-top: 0.5px solid var(--app-color-border);
+  flex-shrink: 1;
+}
+.privacy-row__label{
+  flex-shrink: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-color-text-secondary);
+}
+.privacy-row__value{
+  flex: 1;
+  margin-left: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-color-text);
+  text-align: right;
+  word-break: break-all;
+  flex-shrink: 1;
+}
+.privacy-actions{
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+  flex-shrink: 1;
+}
+.privacy-actions__item{
+  margin-top: 10px;
+  flex-shrink: 1;
+}
+</style>

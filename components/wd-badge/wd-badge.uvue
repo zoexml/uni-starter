@@ -1,0 +1,28 @@
+<script lang="ts" setup>const props = defineProps<{ value?: number | string }>()
+</script>
+
+<template>
+  <view class="wd-badge">
+    <text class="wd-badge__text">{{ value }}</text>
+  </view>
+</template>
+
+<style>
+.wd-badge{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background-color: #fa4350;
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.wd-badge__text{
+  font-size: 11px;
+  color: #ffffff;
+  flex-shrink: 1;
+}
+</style>

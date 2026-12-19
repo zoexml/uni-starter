@@ -1,0 +1,24 @@
+page {
+  --wot-primary-5: #3377fe;
+  --wot-primary-6: #0055fe;
+  --wot-primary-7: #0044cb;
+  --app-primary-soft: rgba(0, 85, 254, 0.1);
+  --app-color-text: #17211d;
+  --app-color-text-regular: #3f4b46;
+  --app-color-text-secondary: #66736e;
+  --app-color-text-tertiary: #8a9691;
+  --app-color-text-placeholder: #9aa5a0;
+  --app-color-text-disabled: #b8c0bc;
+  --app-color-border: #edf1ef;
+  --app-color-surface: #ffffff;
+  --app-color-surface-muted: #f6f8f7;
+  --app-color-overlay: rgba(0, 0, 0, 0.45);
+  --app-color-danger: #cf3d32;
+  --app-tabbar-height: 50px;
+  box-sizing: border-box;
+  font-size: 14px;
+  background-color: var(--app-color-surface-muted);
+}
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ellipsis-2 { display: -webkit-box; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ellipsis-3 { display: -webkit-box; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }

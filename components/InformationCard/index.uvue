@@ -1,0 +1,89 @@
+<script setup lang="ts">import type { InformationCardItem } from '@/types/content'
+
+interface Props {
+  item: InformationCardItem
+  customClass?: string
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  click: [item: InformationCardItem]
+}>()
+
+const handleClick = (item: InformationCardItem) => {
+  emit('click', item)
+}
+</script>
+
+<template>
+  <view class="e-information-card" :class="props.customClass" @click="handleClick(item)">
+    <view class="e-information-card__main">
+      <view class="e-information-card__title">
+        <text>{{ item.title }}</text>
+      </view>
+      <view v-if="item.time" class="e-information-card__time">
+        <text>{{ item.time }}</text>
+      </view>
+    </view>
+    <image v-if="item.image" class="e-information-card__image" :src="item.image" mode="aspectFill" />
+    <view v-else class="e-information-card__empty"><text>
+      资讯
+    </text></view>
+  </view>
+</template>
+
+<style>
+.e-information-card{
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  padding: 12px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.e-information-card__main{
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.e-information-card__title{
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.e-information-card__time{
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.e-information-card__image{
+  margin-left: 12px;
+  flex: 0 0 90px;
+  width: 90px;
+  height: 68px;
+  border-radius: 6px; background: var(--app-primary-soft);
+}
+.e-information-card__empty{
+  margin-left: 12px;
+  flex: 0 0 90px;
+  width: 90px;
+  height: 68px;
+  border-radius: 6px; display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--app-color-text-tertiary);
+  background: var(--app-primary-soft);
+}
+</style>

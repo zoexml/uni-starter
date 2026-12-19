@@ -1,0 +1,183 @@
+<script lang="ts" setup>
+import { useShare } from '@/composables/useShare'
+import { ref, computed } from 'vue'
+import { useTrackPageView } from '@/composables/useTracker'
+import { useUpload } from '@/composables/useUpload'
+
+interface UploadFileItem {
+  url: string
+  name?: string
+  size?: number
+  status?: string
+  [key: string]: any
+}
+type UploadMethod = (file: UploadFileItem, formData: Record<string, any>, options: {
+  onSuccess: (res: any, file: UploadFileItem, formData: Record<string, any>) => void
+  onError: (err: any, file: UploadFileItem, formData: Record<string, any>) => void
+  onProgress?: (percent: number) => void
+}) => void | Promise<void>
+
+useShare({ title: '上传示例' })
+useTrackPageView()
+
+/**
+ * 组件式上传：wd-upload 负责选图、列表、进度与失败态，
+ * 真正的上传动作通过 uploadMethod 交给 useUpload，
+ * 这样签名获取、直传、错误提示仍复用同一套封装。
+ */
+const { uploading, uploadFile, formatSize } = useUpload({
+  onError: (error: Error) => {
+    uni.showToast({ title: error.message || '上传失败', icon: 'none' })
+  },
+})
+
+/** wd-upload 的文件列表（v-model 双向绑定） */
+const fileList = ref<UploadFileItem[]>([])
+
+const MAX_SIZE = 5 * 1024 * 1024
+
+/** 桥接 useUpload：把组件的回调风格转成 Promise 风格 */
+const handleUpload: UploadMethod = async (uploadFileItem, _formData, options) => {
+  try {
+    const result = await uploadFile(uploadFileItem.url, { source: 'wd-upload' })
+
+    // 告诉组件上传成功，组件会把状态置为 success 并显示 url
+    options.onSuccess(
+      { statusCode: 200, data: JSON.stringify(result.response ?? {}) } as UniApp.UploadFileSuccessCallbackResult,
+      uploadFileItem,
+      {},
+    )
+  } catch (error) {
+    options.onError(
+      { errMsg: error instanceof Error ? error.message : '上传失败' } as UniApp.GeneralCallbackResult,
+      uploadFileItem,
+      {},
+    )
+  }
+}
+
+/** 选图前的本地校验，避免把明显不合规的文件送去上传 */
+const handleBeforeUpload = ({ files }: { files: Record<string, any>[] }) => {
+  for (const file of files) {
+    const size = Number(file.size ?? 0)
+    if (size > MAX_SIZE) {
+      uni.showToast({ title: `${file.name || '文件'} 超过 ${formatSize(MAX_SIZE)}`, icon: 'none' })
+      return false
+    }
+  }
+
+  return true
+}
+
+/** 统计上传成功的数量，便于展示 */
+const finishedCount = computed(() => fileList.value.filter(item => item.status === 'success').length)
+
+const handleRemove = () => {
+  uni.showToast({ title: '已移除该文件', icon: 'none' })
+}
+</script>
+
+<template>
+  <z-paging :show-scrollbar="false">
+    <template #top>
+      <Navbar title="文件上传" />
+    </template>
+
+    <view class="upload-page">
+      <view class="upload-card">
+        <view class="upload-card__title"><text>
+          wd-upload + useUpload
+        </text></view>
+        <view class="upload-card__desc"><text>
+          组件负责选图、文件列表、进度与失败态；上传动作通过 uploadMethod 交给
+          useUpload 统一处理签名获取与直传，业务字段可放在第二个参数里一起提交。
+        </text></view>
+        <view class="upload-card__meta"><text>
+          单文件上限 </text><text>{{ formatSize(MAX_SIZE) }}</text><text>，已成功 </text><text>{{ finishedCount }}</text><text> 个。
+        </text></view>
+      </view>
+
+      <view class="upload-card">
+        <wd-upload
+          v-model="fileList"
+          image
+          :limit="5"
+          :disabled="uploading"
+          :upload-method="handleUpload"
+          :before-upload="handleBeforeUpload"
+          @remove="handleRemove"
+        />
+      </view>
+
+      <view class="upload-section">
+        <view class="upload-section__title"><text>
+          关键参数
+        </text></view>
+        <view class="upload-section__desc"><text>
+          image 开启图片选择；limit 限制数量；before-upload 在选图后、上传前做本地校验；
+          uploadMethod 接管上传实现，调用 options.onSuccess / onError / onProgress
+          把结果回传组件，组件据此更新状态与进度。
+        </text></view>
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.upload-page{
+  min-height: 600px;
+  padding: 16px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.upload-card{
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.upload-card__title{
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.upload-card__desc{
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.upload-card__meta{
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.upload-section{
+  padding: 16px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.upload-section__title{
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.upload-section__desc{
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+</style>

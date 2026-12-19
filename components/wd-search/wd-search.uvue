@@ -1,0 +1,81 @@
+<script lang="ts" setup>const props = withDefaults(defineProps<{
+  modelValue?: string
+  placeholder?: string
+  hideCancel?: boolean
+}>(), {
+  modelValue: '',
+  placeholder: '搜索',
+  hideCancel: false,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  'search': [value: string]
+  'clear': []
+}>()
+
+const handleInput = (event: any) => {
+  emit('update:modelValue', event.detail.value)
+}
+const handleConfirm = (event: any) => {
+  emit('search', event.detail.value)
+}
+const handleClear = () => {
+  emit('update:modelValue', '')
+  emit('clear')
+}
+</script>
+
+<template>
+  <view class="wd-search">
+    <text class="wd-search__icon">⌕</text>
+    <input
+      class="wd-search__input"
+      :value="props.modelValue"
+      :placeholder="props.placeholder"
+      confirm-type="search"
+      @input="handleInput"
+      @confirm="handleConfirm"
+    />
+    <text v-if="props.modelValue" class="wd-search__clear" @click="handleClear">×</text>
+    <text v-if="!props.hideCancel" class="wd-search__cancel" @click="emit('search', props.modelValue)">搜索</text>
+  </view>
+</template>
+
+<style>
+.wd-search{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 38px;
+  padding: 0 10px;
+  margin: 8px 12px;
+  background-color: #ffffff;
+  border-radius: 19px;
+  flex-shrink: 1;
+}
+.wd-search__icon{
+  margin-right: 6px;
+  font-size: 16px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+.wd-search__input{
+  flex: 1;
+  height: 36px;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+}
+.wd-search__clear{
+  padding: 0 6px;
+  font-size: 16px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+.wd-search__cancel{
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--wot-primary-6, #0055fe);
+  flex-shrink: 1;
+}
+</style>

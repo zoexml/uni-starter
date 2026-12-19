@@ -1,0 +1,140 @@
+<script lang="ts" setup>import { computed } from 'vue'
+const props = withDefaults(defineProps<{
+  modelValue?: string | number
+  label?: string
+  placeholder?: string
+  type?: string
+  error?: boolean
+  maxlength?: number
+  clearable?: boolean
+  compact?: boolean
+  customStyle?: string
+  customClass?: string
+  placeholderStyle?: string
+}>(), {
+  modelValue: '',
+  label: '',
+  placeholder: '',
+  type: 'text',
+  error: false,
+  maxlength: 140,
+  clearable: false,
+  compact: false,
+  customStyle: '',
+  customClass: '',
+  placeholderStyle: '',
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  'enter': [value: string]
+}>()
+
+const inputType = computed(() => (props.type === 'number' ? 'number' : 'text'))
+const showClear = computed(() => props.clearable && String(props.modelValue ?? '').length > 0)
+
+const handleInput = (event: any) => {
+  emit('update:modelValue', event.detail.value)
+}
+
+const handleConfirm = (event: any) => {
+  emit('enter', event.detail.value)
+}
+
+const handleClear = () => {
+  emit('update:modelValue', '')
+}
+</script>
+
+<template>
+  <view
+    class="wd-input"
+    :class="[props.error ? 'wd-input--error' : '', props.compact ? 'wd-input--compact' : '', props.customClass]"
+    :style="props.customStyle"
+  >
+    <text v-if="props.label" class="wd-input__label">{{ props.label }}</text>
+    <input
+      class="wd-input__field"
+      :class="props.compact ? 'wd-input__field--compact' : ''"
+      :type="inputType"
+      :value="String(props.modelValue ?? '')"
+      :placeholder="props.placeholder"
+      :maxlength="props.maxlength"
+      :placeholder-style="props.placeholderStyle"
+      @input="handleInput"
+      @confirm="handleConfirm"
+    />
+    <view v-if="showClear" class="wd-input__clear" @click="handleClear">
+      <text class="wd-input__clear-text">×</text>
+    </view>
+    <view class="wd-input__suffix">
+      <slot name="suffix" />
+    </view>
+  </view>
+</template>
+
+<style>
+.wd-input{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px;
+  background-color: #ffffff;
+  flex-shrink: 1;
+}
+.wd-input--compact{
+  min-height: 44px;
+  padding: 0;
+  background-color: transparent;
+  flex-shrink: 1;
+}
+.wd-input--error{
+  flex-shrink: 1;
+}
+.wd-input__label{
+  width: 84px;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 0;
+}
+.wd-input__field{
+  flex: 1;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--app-color-text, #1f2523);
+  background-color: transparent;
+  border: 0;
+  flex-shrink: 1;
+}
+.wd-input__field--compact{
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--app-color-text, #1f2523);
+  flex-shrink: 1;
+}
+.wd-input__clear{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+.wd-input__clear-text{
+  font-size: 16px;
+  line-height: 1;
+  color: #9aa5a0;
+  flex-shrink: 1;
+}
+.wd-input__suffix{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+</style>

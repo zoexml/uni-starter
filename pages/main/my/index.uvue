@@ -1,0 +1,375 @@
+<script lang="ts" setup>
+import { useRouter } from '@/utils/router'
+import { useShare } from '@/composables/useShare'
+import { shallowRef, computed } from 'vue'
+import { logoutApi } from '@/apis/auth'
+import { useTracker, useTrackPageView } from '@/composables/useTracker'
+import { useUserStore } from '@/stores'
+
+const { track } = useTracker()
+useShare({ title: '我的' })
+useTrackPageView()
+
+interface UserMenuEntry {
+  key: string
+  title: string
+  desc: string
+  icon: string
+  routeName: string
+  /** 需要的权限码，缺省表示所有登录用户可见 */
+  permission?: string
+}
+
+interface UserMenuGroup {
+  key: string
+  title: string
+  items: UserMenuEntry[]
+}
+
+const userStore = useUserStore()
+const router = useRouter()
+
+const logoutLoading = shallowRef(false)
+
+const userInfo = computed(() => userStore.userInfo)
+const isLogin = computed(() => userStore.isLogin)
+const maskedPhone = computed(() => {
+  const phone = userInfo.value?.phone
+  if (!phone) return '未绑定手机号'
+  return phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2')
+})
+
+/**
+ * 本页只做用户中心：内容入口 + 一个设置入口。
+ * 主题色、清缓存、协议、关于都收敛到设置页，避免同一功能两处维护、行为还不一致。
+ * 演示类入口（WebView、埋点、上传等）统一放示例中心，不混在用户菜单里。
+ */
+const menuGroups: UserMenuGroup[] = [
+  {
+    key: 'content',
+    title: '我的内容',
+    items: [
+      {
+        key: 'favorites',
+        title: '我的收藏',
+        desc: '收藏的资讯与内容',
+        icon: 'star',
+        routeName: 'favorites',
+        permission: 'profile:view',
+      },
+      {
+        key: 'service',
+        title: '客服会话',
+        desc: '在线咨询与消息记录',
+        icon: 'message',
+        routeName: 'service',
+      },
+    ],
+  },
+  {
+    key: 'common',
+    title: '通用',
+    items: [
+      {
+        key: 'settings',
+        title: '设置',
+        desc: '主题色、清除缓存、协议与关于',
+        icon: 'settings',
+        routeName: 'settings',
+        permission: 'settings:view',
+      },
+    ],
+  },
+]
+
+/** 按权限过滤条目，整组都不可见时不渲染该分组 */
+const visibleMenuGroups = computed(() => userStore.isLogin
+  ? menuGroups
+      .map(group => ({
+        ...group,
+        items: group.items.filter(item => !item.permission || userStore.hasPermission(item.permission)),
+      }))
+      .filter(group => group.items.length > 0)
+  : [])
+
+function goLogin() {
+  router.push({ name: 'login' })
+}
+
+function handleMenuClick(item: UserMenuEntry) {
+  router.push({ name: item.routeName })
+}
+
+async function handleLogout() {
+  uni.showModal({
+    title: '退出登录',
+    content: '确认退出当前账号？',
+    success: async (res) => {
+      if (!res.confirm) return
+
+      try {
+        logoutLoading.value = true
+        await logoutApi()
+        userStore.logout()
+        track('user_logout')
+        uni.showToast({ title: '已退出登录', icon: 'success' })
+      } catch {
+        // 错误提示由请求层统一处理，这里只兜住 Promise，避免 unhandled rejection
+      } finally {
+        logoutLoading.value = false
+      }
+    },
+  })
+}
+</script>
+
+<template>
+  <z-paging :show-scrollbar="true">
+    <template #top>
+      <Navbar title="我的" :left-arrow="false" />
+    </template>
+
+    <view class="my-page">
+      <view v-if="!isLogin" class="guest-panel">
+        <image class="guest-panel__logo" src="/static/images/logo.svg" mode="aspectFit" />
+        <view class="guest-panel__title"><text>
+          登录后体验完整模板功能
+        </text></view>
+        <view class="guest-panel__desc"><text>
+          支持手机号验证码登录兼注册、微信授权登录和本地 mock 权限数据。
+        </text></view>
+        <wd-button custom-class="guest-panel__button" type="primary" block @click="goLogin"><text>
+          去登录 / 注册
+        </text></wd-button>
+      </view>
+
+      <template v-else>
+        <view class="profile-card">
+          <image class="profile-card__avatar" :src="userInfo?.avatar" mode="aspectFill" />
+          <view class="profile-card__main">
+            <view class="profile-card__name">
+              <text>{{ userInfo?.nickname || userInfo?.name }}</text>
+            </view>
+            <view class="profile-card__meta">
+              <text>{{ maskedPhone }}</text>
+            </view>
+            <view class="profile-card__tags">
+              <text class="profile-card__tag">
+                {{ userInfo?.roleName || '普通用户' }}
+              </text>
+              <text v-if="userInfo?.orgName" class="profile-card__tag profile-card__tag--muted">
+                {{ userInfo.orgName }}
+              </text>
+              <text class="profile-card__tag profile-card__tag--muted">
+                权限码 {{ userStore.permissions.length }}
+              </text>
+            </view>
+          </view>
+        </view>
+
+        <view v-for="group in visibleMenuGroups" :key="group.key" class="menu-group">
+          <view class="menu-group__title">
+            <text>{{ group.title }}</text>
+          </view>
+          <view class="menu-group__list">
+            <view
+              v-for="(item, index) in group.items"
+              :key="item.key"
+              :class="['menu-item', index > 0 ? 'menu-item--bordered' : '']"
+              @click="handleMenuClick(item)"
+            >
+              <view class="menu-item__icon">
+                <!-- 用 custom-style 设字号：wd-icon 的 size 静态属性会被 UnoCSS attributify 当成 class 剥掉 -->
+                <wd-icon :name="item.icon" custom-style="font-size: 16px" />
+              </view>
+              <view class="menu-item__main">
+                <view class="menu-item__title">
+                  <text>{{ item.title }}</text>
+                </view>
+                <view class="menu-item__desc">
+                  <text>{{ item.desc }}</text>
+                </view>
+              </view>
+              <wd-icon name="right" custom-style="font-size: 16px; color: var(--app-color-text-tertiary);" />
+            </view>
+          </view>
+        </view>
+
+        <wd-button custom-class="my-page__logout" plain block type="danger" :loading="logoutLoading" @click="handleLogout"><text>
+          退出登录
+        </text></wd-button>
+      </template>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.my-page{
+  min-height: 600px;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--app-tabbar-height) + env(safe-area-inset-bottom));
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.guest-panel{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 16px 20px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.guest-panel__logo{
+  width: 64px;
+  height: 64px;
+  margin-bottom: 14px;
+  flex-shrink: 1;
+}
+.guest-panel__title{
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.guest-panel__desc{
+  max-width: 280px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--app-color-text-secondary);
+  text-align: center;
+  flex-shrink: 1;
+}
+.profile-card{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 16px;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.profile-card__avatar{
+  flex-shrink: 0;
+  width: 66px;
+  height: 66px;
+  margin-right: 14px;
+  overflow: hidden;
+  background: var(--app-color-surface-muted);
+  border-radius: 50%;
+}
+.profile-card__main{
+  flex: 1;
+  min-width: 0;
+}
+.profile-card__name{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--app-color-text);
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+.profile-card__meta{
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.profile-card__tags{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  flex-shrink: 1;
+}
+.profile-card__tag{
+  margin-right: 6px;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--wot-primary-6);
+  background: var(--app-primary-soft);
+  border-radius: 4px;
+  flex-shrink: 1;
+}
+.profile-card__tag--muted{
+  color: var(--app-color-text-secondary);
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.menu-group{
+  margin-top: 16px;
+  flex-shrink: 1;
+}
+.menu-group__title{
+  padding: 0 4px 8px;
+  font-size: 13px;
+  color: var(--app-color-text-secondary);
+  flex-shrink: 1;
+}
+.menu-group__list{
+  overflow: hidden;
+  background: var(--app-color-surface);
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px;
+  flex-shrink: 1;
+}
+.menu-item{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14px 16px; border-top: 0.5px solid var(--app-color-border);
+  flex-shrink: 1;
+}
+.menu-item__icon{
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 12px;
+  color: var(--wot-primary-6);
+  background: var(--app-primary-soft);
+  border-radius: 8px;
+}
+.menu-item__main{
+  flex: 1;
+  min-width: 0;
+}
+.menu-item__title{
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--app-color-text);
+  flex-shrink: 1;
+}
+.menu-item__desc{
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-color-text-tertiary);
+  flex-shrink: 1;
+}
+.menu-item--bordered{
+  border-top: 0.5px solid var(--app-color-border);
+  flex-shrink: 1;
+}
+.my-page__logout{
+  margin-top: 24px;
+  flex-shrink: 1;
+}
+.guest-panel__button{
+  margin-top: 20px;
+  flex-shrink: 1;
+}
+</style>

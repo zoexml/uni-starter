@@ -1,0 +1,209 @@
+<script lang="ts" setup>/**
+ * 简化版上传组件：兼容旧 wd-upload 的 v-model / limit / upload-method / before-upload / @remove 接口。
+ */
+interface UploadItem {
+  url: string
+  name?: string
+  size?: number
+  status?: string
+  percent?: number
+  response?: any
+}
+
+const props = withDefaults(defineProps<{
+  modelValue?: UploadItem[]
+  image?: boolean
+  limit?: number
+  disabled?: boolean
+  multiple?: boolean
+  uploadMethod?: (file: UploadItem, formData: Record<string, any>, options: {
+    onSuccess: (res: any, file: UploadItem, formData: Record<string, any>) => void
+    onError: (err: any, file: UploadItem, formData: Record<string, any>) => void
+    onProgress: (res: { progress: number }, file: UploadItem, formData: Record<string, any>) => void
+  }) => void | Promise<void>
+  beforeUpload?: (payload: { files: Record<string, any>[] }) => boolean | Promise<boolean>
+}>(), {
+  modelValue: () => [],
+  image: false,
+  limit: 5,
+  disabled: false,
+  multiple: false,
+  uploadMethod: undefined,
+  beforeUpload: undefined,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: UploadItem[]]
+  'remove': [file: UploadItem]
+}>()
+
+const handleChoose = async () => {
+  if (props.disabled) return
+  const remaining = props.limit - props.modelValue.length
+  if (remaining <= 0) {
+    uni.showToast({ title: '已达到上传数量上限', icon: 'none' })
+    return
+  }
+
+  try {
+    const res = await uni.chooseImage({
+      count: props.multiple ? remaining : 1,
+      sizeType: ['original', 'compressed'],
+    })
+    const paths = res.tempFilePaths as string[]
+    const files = paths.map((path: string) => ({
+      url: path,
+      name: path.split('/').pop() || 'file',
+      size: 0,
+      status: 'pending',
+      percent: 0,
+    }))
+
+    if (props.beforeUpload) {
+      const allowed = await props.beforeUpload({ files })
+      if (allowed === false) return
+    }
+
+    const next = [...props.modelValue, ...files]
+    emit('update:modelValue', next)
+
+    for (const file of files) {
+      await uploadOne(file)
+    }
+  } catch (error: any) {
+    const message = String(error?.errMsg || error?.message || '')
+    if (!message.includes('cancel')) {
+      uni.showToast({ title: '选择图片失败', icon: 'none' })
+    }
+  }
+}
+
+const updateItem = (target: UploadItem, patch: Partial<UploadItem>) => {
+  emit('update:modelValue', props.modelValue.map(item => (item.url === target.url ? { ...item, ...patch } : item)))
+}
+
+const uploadOne = async (file: UploadItem) => {
+  if (!props.uploadMethod) {
+    updateItem(file, { status: 'success' })
+    return
+  }
+
+  const options = {
+    onSuccess: (res: any) => {
+      let response: any = res?.data
+      if (typeof response === 'string') {
+        try { response = JSON.parse(response) } catch { /* 保持字符串 */ }
+      }
+      updateItem(file, { status: 'success', percent: 100, response })
+    },
+    onError: () => {
+      updateItem(file, { status: 'fail' })
+    },
+    onProgress: (res: { progress: number }) => {
+      updateItem(file, { percent: res.progress })
+    },
+  }
+
+  try {
+    await props.uploadMethod(file, {}, options)
+  } catch {
+    updateItem(file, { status: 'fail' })
+  }
+}
+
+const handleRemove = (file: UploadItem) => {
+  emit('update:modelValue', props.modelValue.filter(item => item.url !== file.url))
+  emit('remove', file)
+}
+</script>
+
+<template>
+  <view class="wd-upload">
+    <view class="wd-upload__list">
+      <view v-for="file in props.modelValue" :key="file.url" class="wd-upload__item">
+        <image class="wd-upload__thumb" :src="file.url" mode="aspectFill" />
+        <text class="wd-upload__status">{{ file.status === 'success' ? '已上传' : file.status === 'fail' ? '失败' : '上传中' }}</text>
+        <text class="wd-upload__remove" @click="handleRemove(file)">×</text>
+      </view>
+      <view class="wd-upload__add" @click="handleChoose">
+        <text class="wd-upload__add-text">+</text>
+        <text class="wd-upload__add-tip">添加图片</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.wd-upload{
+  width: 100%;
+  flex-shrink: 1;
+}
+.wd-upload__list{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-shrink: 1;
+}
+.wd-upload__item{
+  position: relative;
+  width: 76px;
+  height: 76px;
+  margin: 0 8px 8px 0;
+  overflow: hidden;
+  border-radius: 6px;
+  flex-shrink: 1;
+}
+.wd-upload__thumb{
+  width: 76px;
+  height: 76px;
+  flex-shrink: 1;
+}
+.wd-upload__status{
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 2px 0;
+  font-size: 10px;
+  color: #ffffff;
+  text-align: center;
+  background-color: rgba(0, 0, 0, 0.5);
+  flex-shrink: 1;
+}
+.wd-upload__remove{
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  font-size: 14px;
+  line-height: 18px;
+  color: #ffffff;
+  text-align: center;
+  background-color: rgba(0, 0, 0, 0.5);
+  flex-shrink: 1;
+}
+.wd-upload__add{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border: 1px dashed var(--app-color-border, #cdd6d1);
+  border-radius: 6px;
+  flex-shrink: 1;
+}
+.wd-upload__add-text{
+  font-size: 24px;
+  line-height: 1;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+.wd-upload__add-tip{
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--app-color-text-tertiary, #6b7571);
+  flex-shrink: 1;
+}
+</style>

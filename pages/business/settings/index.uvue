@@ -1,0 +1,122 @@
+<script lang="ts" setup>
+import { useRouter } from '@/utils/router'
+import { useShare } from '@/composables/useShare'
+import { shallowRef } from 'vue'
+import { useTheme } from '@/composables/useTheme'
+import { useTrackPageView } from '@/composables/useTracker'
+import { buildAgreementDetailRoute } from '@/utils/agreement'
+import { clearAppCache, readStorageSize } from '@/utils/storage'
+
+useShare({ title: '设置' })
+useTrackPageView()
+
+const router = useRouter()
+const { currentPrimaryColor, currentPrimaryColorLabel, setPrimaryColor, themeColorOptions } = useTheme()
+
+const cacheSize = shallowRef('0KB')
+
+/** 缓存占用与清理逻辑统一在 @/utils/storage，避免与「我的」页各写一套 */
+const readCacheSize = () => {
+  cacheSize.value = readStorageSize()
+}
+
+onLoad(readCacheSize)
+
+/** 协议与隐私直接进详情页，不再经过协议列表页 */
+const openAgreement = (type: 'user' | 'privacy') => {
+  router.push(buildAgreementDetailRoute(type))
+}
+
+const handleThemeChange = () => {
+  uni.showActionSheet({
+    itemList: themeColorOptions.map(item => item.label),
+    success: ({ tapIndex }) => {
+      const selected = themeColorOptions[tapIndex]
+      if (selected) setPrimaryColor(selected.value)
+    },
+  })
+}
+
+const handleClearCache = () => {
+  uni.showModal({
+    title: '清除缓存',
+    content: '将清除接口数据与临时文件等缓存，登录状态、主题色和搜索历史会保留。',
+    success: ({ confirm }) => {
+      if (!confirm) return
+
+      try {
+        clearAppCache()
+        readCacheSize()
+        uni.showToast({ title: '已清除', icon: 'success' })
+      } catch {
+        uni.showToast({ title: '清除失败', icon: 'none' })
+      }
+    },
+  })
+}
+</script>
+
+<template>
+  <z-paging :show-scrollbar="false">
+    <template #top>
+      <Navbar title="设置" />
+    </template>
+
+    <view class="settings-page">
+      <view class="settings-page__group">
+        <wd-cell-group border>
+          <wd-cell title="主题色" clickable @click="handleThemeChange">
+            <!-- 默认插槽落在右侧 value 区：把当前颜色以圆点形式呈现出来，而不是只显示名字 -->
+            <view class="settings-page__color">
+              <view class="settings-page__color-dot" :style="{ backgroundColor: currentPrimaryColor }" />
+              <text>{{ currentPrimaryColorLabel }}</text>
+            </view>
+          </wd-cell>
+          <wd-cell title="清除缓存" :value="cacheSize" clickable @click="handleClearCache" />
+        </wd-cell-group>
+      </view>
+
+      <view class="settings-page__group settings-page__group--spaced">
+        <wd-cell-group border>
+          <wd-cell title="关于我们" is-link @click="router.push({ name: 'about' })" />
+          <wd-cell title="用户协议" is-link @click="openAgreement('user')" />
+          <wd-cell title="隐私政策" is-link @click="openAgreement('privacy')" />
+        </wd-cell-group>
+      </view>
+    </view>
+  </z-paging>
+</template>
+
+<style>
+.settings-page{
+  min-height: 600px;
+  padding: 16px;
+  background: var(--app-color-surface-muted);
+  flex-shrink: 1;
+}
+.settings-page__group{
+  overflow: hidden;
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 8px; margin-top: 12px;
+  flex-shrink: 1;
+}
+.settings-page__color{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 1;
+}
+.settings-page__color-dot{
+  margin-right: 6px;
+  width: 14px;
+  height: 14px;
+  border: 0.5px solid var(--app-color-border);
+  border-radius: 50%;
+  flex-shrink: 1;
+}
+.settings-page__group--spaced{
+  margin-top: 12px;
+  flex-shrink: 1;
+}
+</style>
