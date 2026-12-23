@@ -1,14 +1,5 @@
-import type { MockAuthSession, MockVerifyCodeResult, PhoneAuthPayload, RefreshTokenResult } from '@/types/user'
+import type { MockAuthSession, MockVerifyCodeResult, PhoneAuthPayload } from '@/types/user'
 import { http } from '@/utils/http'
-
-export function refreshTokenApi(refreshToken: string) {
-  const method = http.Post<RefreshTokenResult>('/auth/refresh', {
-    refreshToken,
-  }, {
-    meta: { authRole: 'refresh' },
-  })
-  return method
-}
 
 /** 发送短信验证码；mock 模式会直接把验证码放在返回体里，供模板自动填充 */
 export function sendVerifyCodeApi(phone: string) {

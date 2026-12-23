@@ -16,8 +16,3 @@ export interface ArticleQuery {
 }
 
 export type AgreementType = 'user' | 'privacy'
-
-export interface AgreementMeta {
-  type: AgreementType
-  title: string
-}

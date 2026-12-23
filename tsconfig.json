@@ -23,7 +23,6 @@
     "strict": true,
     "noImplicitThis": true,
     "sourceMap": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true

@@ -57,10 +57,6 @@ export const registerTrackerAdapter = (adapter: TrackerAdapter) => {
 
 export const getRegisteredAdapters = () => [...adapterRegistry.values()]
 
-export const clearRegisteredAdapters = () => {
-  adapterRegistry.clear()
-}
-
 export const createTrackerRuntimeConfig = (
   env: Partial<ImportMetaEnv & {
     DEV: boolean

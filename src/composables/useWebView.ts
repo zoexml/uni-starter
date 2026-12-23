@@ -345,12 +345,6 @@ export const buildWebViewPageRoute = (options: OpenWebViewOptions): WebViewRoute
   }
 }
 
-export const openWebView = (options: OpenWebViewOptions) => {
-  uni.navigateTo({
-    url: buildWebViewPageUrl(options),
-  })
-}
-
 const decodeRouteValueOnce = (value: string) => {
   try {
     return decodeURIComponent(value)

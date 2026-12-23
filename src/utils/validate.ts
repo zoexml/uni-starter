@@ -200,17 +200,3 @@ export function validateForm(schema: ValidationSchema, data: Record<string, unkn
 
   return errors
 }
-
-/**
- * 校验单个值，返回是否通过。
- * 与 validateForm 不同，此函数只检查单一规则且不收集错误信息。
- */
-export function validateValue(rule: ValidationRule, value: unknown, data?: Record<string, unknown>): boolean {
-  const { name, param } = getRuleConfig(rule)
-  if (!name) return true
-
-  const runner = RULE_RUNNERS[name]
-  if (!runner) return true
-
-  return runner(value, param, data)
-}

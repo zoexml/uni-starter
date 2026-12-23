@@ -17,11 +17,6 @@ export interface MockAuthSession {
   permissions: string[]
 }
 
-export interface RefreshTokenResult {
-  token: string
-  refreshToken: string
-}
-
 export interface MockVerifyCodeResult {
   verifyCode: string
   expiresIn: number

@@ -1,5 +1,5 @@
-# uniapp-template
-一个注重"功能"和"开发体验"的 uniapp 模板。
+# uni-starter
+一个注重"功能"和"开发体验"的 uni-app 模板。
 
 ## 🛠️ 技术栈
 
@@ -36,9 +36,8 @@ pnpm build
 
 ## ✨ 特性
 
-- 用rimraf实现“秒删” npm install rimraf -g
-- 检查项目中的依赖是否有新版本，谨慎更新 npx npm-check-updates
-- @see https://github.com/raineorshine/npm-check-updates
+- 使用 `pnpm clean`（rimraf）快速清理 `node_modules`
+- 依赖升级可临时使用 `npx npm-check-updates`，谨慎更新（见 [npm-check-updates](https://github.com/raineorshine/npm-check-updates)）
 
 ### 🎨 主题系统
 
@@ -49,7 +48,7 @@ pnpm build
 ### ⚡️ 请求管理
 
 - 基于 alova 的请求策略
-- worma 自动生成（基于 OpenAPI 规范）
+- 预留 worma 接口生成配置（`pnpm api`，需先在根目录放置 `openapi.json`；当前 `src/apis/` 为手写封装）
 - 全局 loading：请求层按 `meta.loading` 开关接管，引用计数保证并发只显示一次、延迟阈值保证快请求不闪烁（见「全局 loading」）
 - 使用 alova 内置请求共享，避免重复请求
 - Token 自动注入，支持可选双 token 刷新
@@ -66,20 +65,19 @@ pnpm build
 
 ### 🚀 开发体验
 
-- API 自动引入(Vue/Pinia/Alova)
+- 常用 API 自动引入（Vue / VueUse / Uni-app / Pinia / uni-mini-router / Wot UI / Alova Client）
 - ESLint + UnoCSS 代码规范
 - TypeScript 类型支持、Vue3 代码片段
-- store、hook、Vue 和 uniapp API 自动引入
-- 支持 $ 开头的功能直接使用，并拥有完整的类型提示
-- 支持自动压缩上传服务器或者阿里云OSS或者你可以定义其他上传方式
-- 全局等待加载，优雅处理全局异步状态管理、不阻塞ui渲染，可选并行或等待
+- `src/composables`、`src/stores`、`src/utils` 下的导出自动引入
+- 文件直传封装（`useUpload`）：取直传凭证 → 上传对象存储 → 归一化结果，签名接口可替换，未配置后端时默认走 mock
+- 全局 loading：请求层按 `meta.loading` 接管，也可用 `useLoading().withLoading` 包裹异步任务
 
 ### 📱 路由增强
 
 - 如何使用: [uni-mini-router](https://moonofweisheng.github.io/uni-mini-router/guide/usage.html)
 - 基于 name 的路由跳转
 - 路由守卫拦截、权限控制、页面预加载
-- 按钮权限自定义 hasPermission 函数，然后添加自动导入，或者挂载到vue实例上，在页面中使用 v-if 判断
+- 权限判断通过 `useUserStore().hasPermission(permission)` 在页面 `v-if` 中使用
 
 ### 📦 分包优化
 
@@ -107,7 +105,7 @@ pnpm build
 - WebView 页面位于 `src/pages/business/webview/index.vue`。
 - WebView 相关常量、白名单校验、桥接协议和容器状态统一维护在 `src/composables/useWebView.ts`。
 - 所有外部 WebView 都统一通过该公共页面打开；页面内只传 `title` 和 `url`，不要为单个链接新增页面。
-- 路由跳转优先使用 `buildWebViewPageRoute({ title, url })` 配合 `uni-mini-router` 的 name 模式；无 router 上下文时可用 `openWebView({ title, url })`。
+- 路由跳转优先使用 `buildWebViewPageRoute({ title, url })` 配合 `uni-mini-router` 的 name 模式；无 router 上下文时可用 `buildWebViewPageUrl({ title, url })` 拼出页面地址后调用 `uni.navigateTo`。
 - 访问控制通过 `DEFAULT_WEBVIEW_ACCESS_RULES` 配置域名、路径、开放桥接方法和是否需要登录；默认公共规则允许 HTTPS 链接，特定业务域名规则应放在通配规则之前。
 - 桥接方法包括 `setTitle`、`close`、`navigate`、`share`、`getToken`、`getUserInfo`、`getEnv`。
 
@@ -126,15 +124,14 @@ pnpm build
 
 ### 组件说明
 
-- 支持 `component is` 动态组件
-- 内置 `z-paging` 列表组件
+- 组件通过 `vite-plugin-uni-components` 自动引入，无需手动 `import`
+- 内置 `z-paging` 列表组件（easycom）
 - 优化的自定义 TabBar
 - 自定义组件使用说明见 [src/components/README.md](./src/components/README.md)
 
 ### 工具函数
 
 - 全局加载状态：`src/utils/loading.ts`（纯逻辑）+ `useLoading`（响应式封装）
-- 全局模板变量(支持ts类型定义)
 
 接口缓存与加密解密**不预置实现**，按需引入即可：
 
@@ -258,20 +255,48 @@ VITE_ERROR_REPORT_URL = 'https://example.com/api/client-errors'
 
 ### 注意事项
 
-- 关于 public 文件夹，原则上来说静态图片都应该放在 static 下面，public 的存在是为了放一些需要在web服务器根目录的给某些app嵌套h5要求放一些文件
-- 关于 hooks，拥有自动导入，定义的 hooks 只要使用 export 导出，就可以自动导入
-- 组件库使用 wot-design(开发体验最好用的组件库)
-- 环境变量配置在 .env 和 .env.\* 文件
-- 分包配置在 vite.config.ts，分包优化在 pages.config.ts
+- 静态图片放在 `src/static/`（图片目录已配置 `@img` 别名）；项目默认不包含 `public/`，如某些嵌套 H5 需要在站点根目录放置文件，再按需创建 `public/`
+- 自动导入范围：`src/composables`、`src/stores`、`src/utils` 下通过 `export` 导出的内容（配置见 `vite.config.ts` 的 `AutoImport.dirs`）
+- 组件库使用 Wot UI（`@wot-ui/ui`），easycom 前缀为 `wd-`
+- 环境变量配置在 `.env` 和 `.env.*` 文件
+- 主包与分包目录在 `vite.config.ts` 的 `UniPages({ dir, subPackages })` 中配置；`pages.config.ts` 维护 `globalStyle`、`easycom` 与 `tabBar`，`manifest.config.ts` 生成 `manifest.json`；生成文件不要手动编辑
 - 如果自动格式化 eslint 插件没生效。请安装依赖后重启 vscode
 - 如果 ts 服务出现异常，请使用 ctrl + shift + p 然后输入 ts server restart，或者重启 vscode
 - 如果对 tabbar 有严格要求，可以把 custom 移除，使用原生的
-- 关于 pinia 持久化，推荐使用 watch 手动控制，然后在初始化时获取
+- Pinia 持久化通过 `pinia-plugin-persistedstate` 实现（在 `src/stores/index.ts` 统一注入 `uni.getStorageSync` / `uni.setStorageSync`，在 store 中配置 `persist`）
 
 ### 项目结构
 
-```bash
-
+```text
+.
+├── src/
+│   ├── apis/          # 业务接口（复用 src/utils/http.ts 的 http 实例）
+│   ├── common/        # 常量与枚举
+│   ├── components/    # 自定义组件（自动引入，清单见 src/components/README.md）
+│   ├── composables/   # 组合式函数（自动导入）
+│   ├── layouts/       # 布局组件
+│   ├── mocks/         # 未配置后端时的 mock 适配器
+│   ├── pages/
+│   │   ├── main/      # 主包页面（首页、发现、消息、我的、登录）
+│   │   ├── business/  # 业务分包（about、agreement、favorites、search、service、settings、webview）
+│   │   └── example/   # 示例中心独立分包（生产环境由 VITE_ENABLE_EXAMPLE=false 排除）
+│   ├── router/        # uni-mini-router 路由配置
+│   ├── static/        # 静态资源（images、tabs）
+│   ├── stores/        # Pinia 状态管理（自动导入）
+│   ├── styles/        # 全局 SCSS
+│   ├── tabbar/        # 自定义 TabBar
+│   ├── types/         # 类型声明（部分类型文件由插件生成）
+│   ├── utils/         # 工具函数（自动导入）
+│   ├── App.vue / App.ku.vue
+│   └── main.ts
+├── manifest.config.ts # manifest.json 生成配置
+├── pages.config.ts    # 全局页面、easycom、tabBar 配置
+├── vite.config.ts     # Vite 与 uni-app 插件、主包/分包目录配置
+├── uno.config.ts      # UnoCSS 配置
+├── eslint.config.mjs
+├── stylelint.config.mjs
+├── worma.config.js
+└── package.json
 ```
 
 ## 🤝 贡献
@@ -293,21 +318,23 @@ VITE_ERROR_REPORT_URL = 'https://example.com/api/client-errors'
 **Pull Request:**
 
 1. `Fork` 代码到自己的项目下，不要直接在仓库下建分支
-2. 请选择 `dev` 分支，进行 `PR`
+2. 请基于 `main` 分支创建功能分支后提交 `PR`
 3. 提交 `PR` 前请 `rebase`，确保 `commit` 记录的整洁
-4. 注意 `commit` 信息规范，要以 `emoji type: 描述信息` 的形式填写，注意 `type` 得是下面规范之中的一个
-5. 示例 `commit` 信息：`🐞 fix: 修复 无感刷新 重试失败问题`
-6. 可以使用项目中的 `pnpm commit` 进行 `commit` 提交，这样就会默认为 `type` 前面添加 `emoji`
+4. `commit` 信息遵循 Conventional Commits：`type(scope): 描述信息`，`scope` 可按模块填写，`type` 使用下方规范中的一种
+5. 示例：`fix(app): 修复验证码回填异常`
+6. 可以使用项目中的 `pnpm commit` 辅助填写提交信息，并会经由 commitlint 校验
 7. 等待作者 `review` 通过后，即可合并
 
-## ⌛ Git 贡献提交规范
+## ⌛ Git 提交规范
 
-- `✨ feat` 新增功能
-- `🐞 fix` 修复 bug
-- `📃 docs` 文档变更
-- `🌈 style` 代码格式（仅仅修改了空格、缩进、逗号等等，不改变代码逻辑）
-- `🦄 refactor` 代码重构，没有加新功能或修复 bug
-- `🎈 perf` 代码优化，比如提升性能、体验
-- `🔧 build` 构建流程、外部依赖变更 (如升级 npm 包、修改打包配置等)
-- `🐳 chore` 对构建过程或辅助工具和库的更改 (不影响源文件、测试用例)
-- `⏳️ workflow` 工作流程改进
+- `feat` 新增功能
+- `fix` 修复 bug
+- `docs` 文档变更
+- `style` 代码格式（不改变代码逻辑）
+- `refactor` 代码重构（不新增功能或修复 bug）
+- `perf` 性能优化
+- `test` 测试相关
+- `build` 构建流程或依赖变更
+- `ci` CI 配置
+- `chore` 构建/工程依赖/工具调整
+- `revert` 回退提交

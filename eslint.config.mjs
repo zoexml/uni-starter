@@ -22,5 +22,5 @@ export default uniHelper({
     'curly': ['error', 'multi-line'], // 允许单行 if/else 无 {}
     'perfectionist/sort-imports': 'off',
   },
-  ignores: ['**/node_modules', 'dist*', 'pnpm-lock.yaml', 'src/styles/iconfont/*', 'src/apis'],
+  ignores: ['**/node_modules', 'dist*', 'pnpm-lock.yaml'],
 })

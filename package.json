@@ -55,8 +55,7 @@
     "api": "worma gen",
     "release-major": "standard-version --release-as major",
     "release-minor": "standard-version --release-as minor",
-    "release-patch": "standard-version --release-as patch",
-    "ncu": "ncu -i"
+    "release-patch": "standard-version --release-as patch"
   },
   "dependencies": {
     "@alova/adapter-uniapp": "^2.0.14",
