@@ -2,6 +2,59 @@
 
 本文件记录 uni-starter 的版本更新记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-12-23
+
+补齐上传、客服会话、WebView 调试与分页示例，完善隐私授权和全局 loading 基建，重构请求层并清理无用代码与依赖。
+
+### ✨ Features | 新功能
+
+- **文件上传与头像裁剪**
+  - 新增 `useUpload` 文件直传封装：取凭证 → `uni.uploadFile` 直传对象存储 → 归一化结果，支持批量串行上传、进度回调与 mock 本地模拟上传 ([9d58464](https://github.com/zoexml/uni-starter/commit/9d58464))
+  - 上传示例改用 `wd-upload`，新增头像裁剪上传示例（`wd-img-cropper`）([de76f20](https://github.com/zoexml/uni-starter/commit/de76f20), [6748d6b](https://github.com/zoexml/uni-starter/commit/6748d6b))
+- **示例中心**
+  - 新增复杂表单示例与埋点适配器示例 ([b5acab2](https://github.com/zoexml/uni-starter/commit/b5acab2))
+  - 示例中心迁移至 `src/pages/example` 独立分包，新增 `VITE_ENABLE_EXAMPLE` 开关；`.env.production` 默认关闭，生产包不包含示例页 ([094655e](https://github.com/zoexml/uni-starter/commit/094655e))
+- **客服与 WebView**
+  - 新增客服会话页与示例数据，支持消息收发、快捷回复与图片消息 ([a1887a2](https://github.com/zoexml/uni-starter/commit/a1887a2))
+  - WebView 新增桥接调用日志与调试面板：记录方法、入参、结果与错误码（最多 30 条），`debug=1` 时展示环境与调用日志 ([29bb18e](https://github.com/zoexml/uni-starter/commit/29bb18e))
+- **分页与 Mock**
+  - 收藏与搜索页接入 alova `usePagination` 真实分页；引入 `@alova/mock`，未配置 `VITE_SERVER_BASEURL` 时由 mock 适配器接管请求 ([4d3e57e](https://github.com/zoexml/uni-starter/commit/4d3e57e))
+- **隐私授权与全局 loading**
+  - 新增 `usePrivacy` 与全局 `PrivacyPopup`，按微信 `onNeedPrivacyAuthorization` 流程实现；`manifest.config.ts` 的 `__usePrivacyCheck__` 默认关闭 ([9709428](https://github.com/zoexml/uni-starter/commit/9709428))
+  - 新增 `src/utils/loading.ts` + `useLoading`，请求层支持 `meta.loading`（引用计数、延迟显示、401/后台兜底关闭）([9709428](https://github.com/zoexml/uni-starter/commit/9709428))
+- **登录与页面**
+  - 统一手机号验证码登录流程，新增 `usePhoneAuth` / `useLoginRedirect`；微信手机号一键登录由 `ENABLE_PHONE_AUTH` 控制，默认关闭 ([9709428](https://github.com/zoexml/uni-starter/commit/9709428))
+  - 重构首页、我的页；协议详情接入 `mp-html`，替换原生 `rich-text` ([9709428](https://github.com/zoexml/uni-starter/commit/9709428), [39e63b7](https://github.com/zoexml/uni-starter/commit/39e63b7))
+- **偏好与界面**
+  - 品牌色统一为 `#0055FE`；首页图标改用 `wd-icon`，移除对 carbon 图标集的依赖 ([1f45c3f](https://github.com/zoexml/uni-starter/commit/1f45c3f), [3fde74b](https://github.com/zoexml/uni-starter/commit/3fde74b))
+
+### ♻️ Refactors | 重构
+
+- 页面请求统一收敛到 `@/apis`（新增 content/service API 与领域类型），页面不再直接引用 `@/mocks/*`；修复 http 主实例始终使用 `AdapterUniapp` 导致 mock 适配器未接管的问题；业务错误改为抛出带 `error.code` 的干净 message ([24b0876](https://github.com/zoexml/uni-starter/commit/24b0876))
+- 删除废弃的 `src/utils/platform.ts`，平台判断统一复用 `getRuntimePlatform()` ([55edbdd](https://github.com/zoexml/uni-starter/commit/55edbdd))
+- 清理无用代码与资源：移除未使用的静态图片、`src/utils/escape.ts`、`src/utils/index.ts` 中未引用工具、`refreshTokenApi`、`ContentTypeEnum`、`AgreementMeta`、`CustomRequestOptions`、`PageParams`、`validateValue`、`clearRegisteredAdapters`、`openWebView` 等导出；同步类型定义与 README/AGENTS 文档 ([c635b9b](https://github.com/zoexml/uni-starter/commit/c635b9b))
+
+### 🐛 Fixes | 修复
+
+- 修复 mock 响应结构与业务信封不一致、mock 取参错误导致 mock 模式下请求失败的问题 ([9709428](https://github.com/zoexml/uni-starter/commit/9709428), [24b0876](https://github.com/zoexml/uni-starter/commit/24b0876))
+- 修复 mock 验证码回填与退出登录未捕获异常 ([bfd2094](https://github.com/zoexml/uni-starter/commit/bfd2094))
+- 修复 mock 环境下上传结果无法预览 ([bf3ab6b](https://github.com/zoexml/uni-starter/commit/bf3ab6b))
+- 修复设置页清除缓存时未保留登录态与搜索历史 ([6148b57](https://github.com/zoexml/uni-starter/commit/6148b57))
+- 修复 Navbar 外部 `click-left` 仍触发内置返回 ([878e759](https://github.com/zoexml/uni-starter/commit/878e759))
+- 修复若干小程序端样式与交互问题（`wd-icon` 字号、箭头图标、主题色展示、`custom-class` 等）([9709428](https://github.com/zoexml/uni-starter/commit/9709428))
+
+### 🔧 Chores | 工程
+
+- 升级 `vite` 到 5.4.21、`postcss` 到 8.5.23，并 override `cross-spawn` 到 7.1.2，修复安全告警 ([0a40dd1](https://github.com/zoexml/uni-starter/commit/0a40dd1), [5f7bfbc](https://github.com/zoexml/uni-starter/commit/5f7bfbc), [7655b05](https://github.com/zoexml/uni-starter/commit/7655b05))
+- 清理未使用依赖与失效平台脚本 ([e077bb9](https://github.com/zoexml/uni-starter/commit/e077bb9))
+- `tsconfig.json` 移除已废弃的 `esModuleInterop`；ESLint 解除对 `src/apis` 的忽略并修复上传接口文件末尾换行；`.gitignore` 增加 `unpackage` 与 `.codegraph`；移除不可用的 `ncu` 脚本；README 与 AGENTS 同步当前配置、目录与提交规范 ([c635b9b](https://github.com/zoexml/uni-starter/commit/c635b9b))
+- 文档与组件说明同步 WebView、mp-html、示例中心及 API 调用方式 ([9709428](https://github.com/zoexml/uni-starter/commit/9709428), [39e63b7](https://github.com/zoexml/uni-starter/commit/39e63b7), [24b0876](https://github.com/zoexml/uni-starter/commit/24b0876), [bfd2094](https://github.com/zoexml/uni-starter/commit/bfd2094), [c635b9b](https://github.com/zoexml/uni-starter/commit/c635b9b))
+
+### 📌 升级提示
+
+- 示例中心已迁移至 `src/pages/example` 独立分包，生产环境默认关闭；存在示例页路径引用或依赖生产包内示例页时需同步调整。
+- 本版本清理了未使用的导出与工具函数；自定义代码若引用 `openWebView`、`refreshTokenApi` 等，请改用 `buildWebViewPageRoute` / `buildWebViewPageUrl` 或按需自行实现。
+
 ## [1.0.0] - 2026-10-10
 
 首个正式版本。模板基建与业务示例齐备，可直接作为新项目起点。

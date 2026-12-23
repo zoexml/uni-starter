@@ -5,7 +5,7 @@
 
 ## 项目概览
 
-这是一个 uni-app 3.0 模板项目，默认目标平台为 H5、微信小程序、App（其他小程序平台需先安装对应的 `@dcloudio/uni-mp-*` 编译器，再补 `package.json` 脚本）。技术栈为 Vue 3 + TypeScript + Vite + Pinia + UnoCSS + Wot Design Uni + alova（另含 z-paging、uni-mini-router 等）。
+这是一个 uni-app 3.0 模板项目，默认目标平台为 H5、微信小程序、App（其他小程序平台需先安装对应的 `@dcloudio/uni-mp-*` 编译器，再补 `package.json` 脚本）。技术栈为 Vue 3 + TypeScript + Vite + Pinia + UnoCSS + Wot UI（`@wot-ui/ui`） + alova（另含 z-paging、uni-mini-router 等）。
 
 除非用户明确要求，不要替换框架、包管理器、UI 组件库、路由方案或请求层。
 
@@ -30,7 +30,8 @@ pnpm api                     # 根据 worma 配置生成接口代码（需先放
 
 ## 目录结构
 
-- `src/main.ts` / `src/App.vue` — 应用入口与根组件
+- `src/main.ts` / `src/App.vue` / `src/App.ku.vue` — 应用入口、根组件与根容器
+- `src/common/` — 常量与枚举
 - `src/pages/main/` — 主包页面（index、discover、message、my、login）
 - `src/pages/business/` — 业务分包页面（about、agreement、favorites、search、service、settings、webview）
 - `src/pages/example/` — 示例中心独立分包，生产构建由 `VITE_ENABLE_EXAMPLE=false` 排除
@@ -40,13 +41,15 @@ pnpm api                     # 根据 worma 配置生成接口代码（需先放
 - `src/stores/` — Pinia 状态管理
 - `src/router/` — 路由配置
 - `src/apis/` — 业务 API 模块，手写封装并复用 `src/utils/http`；`pnpm api` 的生成结果输出到 `src/apis/generated/`
+- `src/mocks/` — mock 适配器（`VITE_SERVER_BASEURL` 为空时启用）
 - `src/utils/` — 通用工具函数
 - `src/styles/` — 全局样式
 - `src/static/` — uni-app 静态资源
 - `src/tabbar/` — TabBar 配置
-- `pages.config.ts` — 页面和分包配置
-- `manifest.config.ts` — uni-app manifest 配置
-- `vite.config.ts` — Vite 和 uni 插件配置
+- `src/types/` — 类型声明（部分类型文件由插件生成）
+- `pages.config.ts` — `globalStyle`、`easycom`、`tabBar` 等全局页面配置
+- `manifest.config.ts` — uni-app manifest 生成配置
+- `vite.config.ts` — Vite、uni 插件，以及 `UniPages({ dir, subPackages })` 主包/分包目录配置
 - `uno.config.ts` — UnoCSS 配置
 
 ## 架构概览
